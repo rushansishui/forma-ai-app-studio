@@ -234,7 +234,7 @@ async function main() {
       { timeout: 10000 },
     );
     const publicUrl = await page.locator(".share-link-field input").inputValue();
-    expect(/^http:\/\/.+\/p\/app-[a-f0-9]+$/.test(publicUrl), "发布后生成唯一公开链接");
+    expect(/^https?:\/\/.+\/p\/app-[a-f0-9]+$/.test(publicUrl), "发布后生成唯一公开链接");
     expect((await page.locator(".share-status-row").innerText()).includes("已公开发布"), "分享弹窗显示已发布状态");
     await page.locator(".modal-close").click();
 
