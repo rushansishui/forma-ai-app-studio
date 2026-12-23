@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forma · 在线试玩 — 把一句想法，变成能用的应用</title>
+  <meta name="description" content="Forma 的在线试玩版：输入想法，生成一个真实可交互、能保存数据的应用。无需注册，数据保存在当前浏览器。">
+  <meta name="theme-color" content="#f4f1e9">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <a class="skip-link" href="#hero">跳到内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#hero" aria-label="Forma 在线试玩首页">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="currentColor"/>
+          <path d="M11 23V12.2C11 9.9 12.6 8.2 14.9 8.2H22.5" stroke="#f8f3e8" stroke-width="3.1" stroke-linecap="round"/>
+          <path d="M11 16.4H19.2" stroke="#f8f3e8" stroke-width="3.1" stroke-linecap="round"/>
+          <circle cx="22.6" cy="22.7" r="3.4" fill="#ff6a45"/>
+        </svg>
+        <span class="brand-word">forma</span>
+        <span class="brand-tag">studio</span>
+      </a>
+      <span class="demo-chip"><i></i>在线试玩版</span>
+      <nav class="nav" aria-label="主导航">
+        <a href="#templates">灵感模板</a>
+        <a href="#about">关于试玩</a>
+        <a id="studioNav" href="#studio" hidden>当前工作台</a>
+        <a href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">完整源码 ↗</a>
+      </nav>
+      <a class="nav-cta" href="#hero-composer">立即体验 <span aria-hidden="true">→</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="eyebrow-line"></span>
+          <span>PLAYABLE PROTOTYPE</span>
+          <span class="eyebrow-chip"><i></i>无需注册</span>
+        </div>
+        <h1 id="hero-title">把一句想法，<br><em>变成能用的</em>应用。</h1>
+        <p class="lead">告诉 Forma 你想做什么。它会选一个合适的起点，生成一个真的可以点、可以填、会保存数据的应用。这里是浏览器内的在线试玩版，所有数据只保存在你的浏览器里。</p>
+
+        <div class="composer-block" id="hero-composer">
+          <div class="composer-card">
+            <label for="prompt" class="sr-only">描述你想做的应用</label>
+            <textarea id="prompt" rows="4" maxlength="2000" placeholder="例如：做一个周末快闪活动的报名页，能展示场次、收集报名，还能生成电子票…"></textarea>
+            <div class="composer-foot">
+              <span class="composer-hint"><span class="spark">✦</span> 选一个模板，或者直接写下想法</span>
+              <button class="generate-btn" id="generateBtn" type="button"><span id="generateLabel">开始生成</span><span class="arrow" aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+          <p class="composer-error" id="composerError" role="alert" hidden></p>
+          <div class="under-note"><span>无需注册</span><i></i><span>数据保存在浏览器</span><i></i><span>真实可交互预览</span></div>
+        </div>
+
+        <div class="idea-row" aria-label="灵感示例">
+          <span>试试：</span>
+          <button type="button" data-template-idea="event">快闪活动报名页</button>
+          <button type="button" data-template-idea="crm">客户线索看板</button>
+          <button type="button" data-template-idea="budget">有温度的个人账本</button>
+        </div>
+      </div>
+
+      <div class="hero-board" aria-hidden="true">
+        <div class="board-sun"></div>
+        <div class="board-window">
+          <div class="board-chrome">
+            <span class="chrome-dots"><i></i><i></i><i></i></span>
+            <span>拾光咖啡 · 在线点单</span>
+            <span class="chrome-live"><i></i>live</span>
+          </div>
+          <div class="board-app">
+            <div class="board-nav">
+              <span class="board-logo"><i>拾</i> 拾光咖啡</span>
+              <span class="board-links">菜单 · 品牌故事 · 门店</span>
+              <span class="board-bag">购物袋 <b>2</b></span>
+            </div>
+            <div class="board-hero">
+              <div class="board-copy">
+                <small>SEASONAL BLEND · 01</small>
+                <strong>慢一点，<br>喝杯好的。</strong>
+                <p>本周限定 · 桂花拿铁与秋日烘焙</p>
+                <span>探索今日菜单 ↗</span>
+              </div>
+              <div class="board-art">
+                <span class="art-orbit"></span>
+                <span class="art-steam steam-a"></span>
+                <span class="art-steam steam-b"></span>
+                <span class="art-cup"><i></i></span>
+                <span class="art-saucer"></span>
+                <span class="art-stamp">今日烘焙<b>FRESH</b></span>
+              </div>
+            </div>
+            <div class="board-products">
+              <div><i class="p-a">☕</i><span><b>桂花拿铁</b><small>¥32</small></span></div>
+              <div><i class="p-b">✿</i><span><b>海盐可颂</b><small>¥22</small></span></div>
+              <div><i class="p-c">◐</i><span><b>山茶澳白</b><small>¥29</small></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="board-phone">
+          <span class="phone-notch"></span>
+          <div class="phone-head"><span>一隅专注</span><span>•••</span></div>
+          <small>FOCUS SESSION · 03</small>
+          <div class="phone-ring"><div><b>24:18</b><span>深度工作</span></div></div>
+          <div class="phone-task"><i></i>完成 Forma 的产品笔记</div>
+          <div class="phone-task done"><i>✓</i>回复三封邮件</div>
+        </div>
+        <div class="board-save"><span>✓</span><div><b>已自动保存</b><small>应用数据 · 刚刚</small></div></div>
+        <div class="board-sticker">IDEA<br>TO APP</div>
+      </div>
+    </section>
+
+    <section class="templates section" id="templates" aria-labelledby="templates-title">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">STARTING POINTS · 07</span>
+          <h2 id="templates-title">或者，从一个<em>好起点</em>出发。</h2>
+        </div>
+        <p>点任意一张卡片，把它的描述带进上面的输入框。每一套都可以真的点、真的改、真的保存。</p>
+      </div>
+      <div class="template-grid" id="templateGrid"></div>
+    </section>
+
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <div class="about-card">
+        <div class="about-main">
+          <span class="section-kicker">ABOUT THIS PLAYGROUND</span>
+          <h2 id="about-title">这是稳定的在线试玩版。<br>完整实现，在 GitHub。</h2>
+          <p>这个页面把 Forma 的演示引擎搬进了浏览器：生成、真实交互预览、修改名称与主色、浏览器内持久化，都可以直接体验。它不连接后端，也不调用真实 AI。</p>
+          <div class="about-actions">
+            <a class="btn-dark" href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">查看全栈源码 <span aria-hidden="true">↗</span></a>
+            <a class="btn-ghost" href="#hero">回到试玩</a>
+          </div>
+        </div>
+        <ul class="about-list">
+          <li><span class="list-mark">01</span><div><b>完整全栈版</b><p>Next.js + SQLite、服务端持久化、对话修改、版本回退、一键公开发布，以及 OpenAI 兼容模型的规划 → 生成 → 校验 → 修复循环。</p></div></li>
+          <li><span class="list-mark">02</span><div><b>这个在线试玩版</b><p>纯前端演示引擎，应用运行在 sandbox iframe 中，数据只存放在当前浏览器的 localStorage。换一个浏览器或设备，数据不会跟随。</p></div></li>
+          <li><span class="list-mark">03</span><div><b>要生成任意应用？</b><p>克隆源码，配置任意 OpenAI 兼容模型的 API Key 即可。仓库还提供 Docker 镜像与部署说明。</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="studio" id="studio" hidden aria-label="Forma 在线工作台">
+      <div class="studio-shell">
+        <div class="studio-top">
+          <div class="studio-title">
+            <span class="studio-icon" id="studioIcon">☕</span>
+            <div><small>FORMA STUDIO · PLAYGROUND</small><h2 id="studioName">拾光咖啡</h2></div>
+          </div>
+          <div class="studio-actions">
+            <span class="save-pill" id="savePill"><i></i><span>已保存到浏览器</span></span>
+            <button class="btn-ghost btn-small" id="newBtn" type="button">＋ 新建应用</button>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <aside class="chat-pane" aria-label="与 Forma 智能体对话">
+            <div class="chat-head">
+              <span class="agent-avatar">✦</span>
+              <div><b>Forma 智能体</b><small>演示引擎 · 浏览器本地运行</small></div>
+            </div>
+            <div class="chat-scroll" id="chatScroll" aria-live="polite"></div>
+            <div class="chat-bottom">
+              <div class="suggest-row" id="suggestRow" aria-label="修改建议"></div>
+              <p class="chat-limit">试玩版可调整名称与主色；功能修改、版本与发布在完整版中。</p>
+              <div class="follow-box">
+                <label class="sr-only" for="followup">输入修改要求</label>
+                <textarea id="followup" rows="1" maxlength="1500" placeholder="例如：把主色换成海盐蓝，或改名为「山茶小馆」…"></textarea>
+                <button id="sendBtn" type="button" aria-label="发送修改要求">↑</button>
+              </div>
+              <div class="follow-foot"><span>Enter 发送 · Shift + Enter 换行</span><span id="followCount">0/1500</span></div>
+            </div>
+          </aside>
+
+          <section class="work-pane" aria-label="应用预览与文件">
+            <div class="work-toolbar">
+              <div class="tabs" role="tablist" aria-label="应用视图">
+                <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="preview">预览</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-tab="code">代码</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-tab="data">数据</button>
+              </div>
+              <div class="tools">
+                <div class="view-switch" role="group" aria-label="预览尺寸">
+                  <button type="button" data-view="desktop" class="is-active" title="桌面宽度" aria-pressed="true">桌面</button>
+                  <button type="button" data-view="tablet" title="平板 · 820px" aria-pressed="false">平板</button>
+                  <button type="button" data-view="mobile" title="手机 · 390px" aria-pressed="false">手机</button>
+                </div>
+                <button class="tool-btn" id="refreshBtn" type="button" title="重新载入预览" aria-label="重新载入预览">↻</button>
+                <button class="tool-btn" id="downloadBtn" type="button" title="下载 HTML 文件" aria-label="下载 HTML 文件">↓</button>
+              </div>
+            </div>
+            <div class="work-body">
+              <div class="work-panel preview-panel" data-panel="preview">
+                <div class="preview-skeleton" id="skeleton">
+                  <div class="skeleton-window">
+                    <div class="skeleton-bar"><span><i></i><i></i><i></i></span><em>building · first draft</em></div>
+                    <div class="skeleton-content">
+                      <div class="sk-line tiny"></div>
+                      <div class="sk-line big"></div>
+                      <div class="sk-line mid"></div>
+                      <div class="sk-row"><span></span><span></span></div>
+                      <div class="sk-card"></div>
+                    </div>
+                  </div>
+                  <div class="skeleton-caption"><span class="spinner" aria-hidden="true"></span><div><b id="stageTitle">正在搭建应用</b><small id="stageDetail">正在理解你的想法…</small></div></div>
+                </div>
+                <div class="stage-wrap" id="stageWrap" hidden>
+                  <div class="app-stage view-desktop" id="appStage">
+                    <iframe id="previewFrame" title="生成应用的实时预览" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"></iframe>
+                  </div>
+                </div>
+              </div>
+
+              <div class="work-panel code-panel" data-panel="code" hidden>
+                <div class="code-meta"><span>index.html</span><span id="codeStats">—</span></div>
+                <pre tabindex="0"><code id="codeView"></code></pre>
+              </div>
+
+              <div class="work-panel data-panel" data-panel="data" hidden>
+                <div class="data-inner">
+                  <span class="section-kicker">APP DATA · LOCAL TO THIS BROWSER</span>
+                  <h3>应用里产生的数据，都留在这里。</h3>
+                  <p>和你正在操作的应用同步。这个在线试玩版把快照写入当前浏览器的 localStorage；清空浏览器数据会一并清掉它。</p>
+                  <div class="data-stats">
+                    <div><small>数据键</small><b id="dataKeys">0</b></div>
+                    <div><small>占用空间</small><b id="dataSize">0 B</b></div>
+                    <div><small>保存位置</small><b>当前浏览器</b></div>
+                  </div>
+                  <div class="data-card">
+                    <div class="data-head"><b>localStorage 快照</b><button id="clearDataBtn" type="button">重置应用数据</button></div>
+                    <pre id="dataView">还在等待第一条数据…</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <p class="studio-footnote">想修改功能、保存版本或发布分享？<a href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">查看完整源码并本地运行 ↗</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <svg width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="currentColor"/>
+          <path d="M11 23V12.2C11 9.9 12.6 8.2 14.9 8.2H22.5" stroke="#f8f3e8" stroke-width="3.1" stroke-linecap="round"/>
+          <path d="M11 16.4H19.2" stroke="#f8f3e8" stroke-width="3.1" stroke-linecap="round"/>
+          <circle cx="22.6" cy="22.7" r="3.4" fill="#ff6a45"/>
+        </svg>
+        <span class="brand-word">forma</span>
+        <p>把想法，做成可以用的东西。</p>
+      </div>
+      <p class="footer-meta">浏览器内试玩版 · 数据只保存在当前浏览器 · <a href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">GitHub 源码 ↗</a></p>
+    </div>
+  </footer>
+
+  <div class="mini-toast" id="miniToast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./templates-data.js"></script>
+  <script src="./demo.js"></script>
+</body>
+</html>

@@ -12,7 +12,8 @@
     "check": "npm run typecheck && npm run check:templates",
     "test:e2e": "node scripts/e2e.mjs",
     "test:ai": "node scripts/ai-e2e.mjs",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "build:demo": "node scripts/build-static-demo.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
