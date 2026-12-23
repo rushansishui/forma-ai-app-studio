@@ -4,7 +4,23 @@
 
 Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述需求，智能体规划并生成一个**可以真实操作、数据会自动保存、还能继续对话迭代**的网页应用。它不是一个「点一下生成漂亮截图」的演示，而是一条从想法到可分享链接的完整产品链路。
 
-> 这是一个围绕全栈产品能力完成的实战作业原型。默认无需任何密钥即可体验 7 套真实应用；配置任意 OpenAI 兼容模型后，即可解锁自由应用生成与任意修改。
+> **在线试玩（GitHub Pages 静态版）**：<https://rushansishui.github.io/forma-ai-app-studio/> <br>
+> **公开源码**：<https://github.com/rushansishui/forma-ai-app-studio>
+>
+> 在线试玩版把同一套模板与沙箱预览桥接搬进了浏览器，无需后端，数据保存在当前浏览器；它是稳定可访问的体验入口。下面介绍的是**完整全栈版**——额外具备服务端持久化、版本回退、公开发布、真实大模型生成与自动修复。默认无需任何密钥即可体验 7 套真实应用；配置任意 OpenAI 兼容模型后，即可解锁自由应用生成与任意修改。
+
+| 能力 | 在线试玩版（GitHub Pages） | 完整全栈版（本仓库运行） |
+| --- | --- | --- |
+| 输入想法 → 匹配并生成应用 | ✓ | ✓ |
+| 真实交互 + sandbox 预览 | ✓ | ✓ |
+| 名称 / 主题对话修改 | ✓ | ✓ |
+| 数据持久化 | 当前浏览器 `localStorage` | 服务端 SQLite，跨刷新 / 再打开仍在 |
+| 版本历史与回退 | — | ✓ |
+| 一键发布公开链接 | — | ✓ |
+| 真实 AI 任意应用 + 自动修复 | — | ✓（配置模型后） |
+| 公开访客共享数据 | — | ✓ |
+
+两个入口共用 `templates/` 里的 7 套应用。在线版由 `scripts/build-static-demo.mjs` 打包到 `docs/`，与全栈版可分别独立维护。
 
 ![Forma 首页](docs/screenshots/home.png)
 
@@ -53,6 +69,8 @@ Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述
 演示引擎的能力边界是明确的：已有应用上，它只处理**名称与主色修改**；如果用户在对话里要求「加搜索」等功能修改，它会直接说明当前限制，不会伪造新版本。配置模型后，这类请求会进入真实 AI 编辑链路。
 
 ## 快速开始
+
+只想马上玩一下？直接打开 **<https://rushansishui.github.io/forma-ai-app-studio/>**（无需安装、无需登录；页面会把应用数据保存在当前浏览器）。想体验完整的服务端持久化、版本历史和真实模型生成，按下面的步骤在本地或自己的服务器运行全栈版。
 
 要求：**Node.js ≥ 20.9**（开发时使用 Node 22.21）。
 
@@ -260,9 +278,13 @@ templates/                    7 个自包含、可单独打开的 HTML 应用
 scripts/
   check-templates.mjs         模板静态与占位符回归检查
   e2e.mjs                     真实浏览器端到端验收（60 项断言）
+  static-e2e.mjs              在线试玩版验收（28 项断言）
   mock-ai.mjs / ai-e2e.mjs    AI provider 离线集成测试（18 项断言）
+  build-static-demo.mjs       把 7 套模板打包到 GitHub Pages 静态试玩版
   seed-demo.mjs               通过公开 API 生成 7 个示例应用
 docs/
+  index.html / demo.css / demo.js / templates-data.js
+                              GitHub Pages 在线试玩版（纯前端演示引擎）
   DEPLOYMENT.md               部署与持久化说明
   screenshots/                README 使用的真实截图
 Dockerfile / docker-compose.yml
@@ -289,14 +311,18 @@ Dockerfile / docker-compose.yml
 | --- | --- |
 | `npm run check` | TypeScript 严格检查 + 7 套模板的占位符、单脚本编译、必要控件、存储键、无网络依赖等静态检查 |
 | `npm run test:e2e` | 需要 `npm run start` 已运行且是 demo 引擎；真实 Chrome + Playwright，60 项断言覆盖创建、预览、交互、持久化、代码/数据、对话修改、版本回退、发布、公开页、移动端和删除 |
+| `npm run test:static` | 对 GitHub Pages / `docs/` 在线试玩版做 28 项浏览器断言：生成、sandbox、真实交互、本地持久化、刷新恢复、主题修改、数据/代码标签、下载、新建、移动端。设置 `STATIC_DEMO_URL=https://rushansishui.github.io/forma-ai-app-studio/` 可直接测线上地址 |
 | `npm run test:ai` | 需要先 `npm run build`；自动启动 mock 模型与独立 Forma 实例，验证真实 AI provider 路径的 18 项断言，不消耗外部 API |
 
 本次最终验证结果：
 
 - `npm run check`：通过（TypeScript 0 错误，7/7 模板 PASS）。
-- `npm run test:e2e`：**PASS — 60 browser assertions completed.**
+- `npm run test:e2e`：**PASS — 60 browser assertions completed.**（本地构建与公网隧道访问两种方式都通过）
+- `npm run test:static`：**PASS — 28 static playground assertions completed.**
 - `npm run test:ai`：**PASS — 18 AI-provider assertions completed.**
 - 另外人工检查了 1440 / 768 / 390 宽度下的截图与三视口预览；每个模板还进行过核心交互刷新恢复测试。
+
+> 当前环境里 Docker CLI 存在但 Docker daemon 未运行，所以 `Dockerfile` 没有在本机执行 `docker build`；其余构建、类型检查与浏览器测试都已在 Node 22 上实际通过。部署前建议在你的容器平台上跑一次镜像构建与 `/api/status` 健康检查。
 
 测试会自己创建并在结束时删除测试项目，不污染你的工作台。AI 测试使用独立 `DATA_DIR`（`data/ai-e2e`），结束后清理。
 

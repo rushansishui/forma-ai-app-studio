@@ -934,7 +934,13 @@
       setChatBusy(false);
       resetPill();
       openStudio(false);
-      mountPreview();
+      // Let layout settle so the restored iframe gets its real desktop width
+      // before the app's responsive JS runs.
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () {
+          if (current && current.code) mountPreview();
+        });
+      });
     }
   }
 
