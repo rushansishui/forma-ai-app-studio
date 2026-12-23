@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f3eee4">
+  <title>{{APP_NAME}} · 专注空间</title>
+  <style>
+    :root {
+      --bg: #f3eee4;
+      --surface: #fbf8f1;
+      --surface-2: #e8dfd0;
+      --ink: #26211b;
+      --muted: #7a7165;
+      --line: #d8cebd;
+      --brand: #b85a38;
+      --brand-ink: #fff8ef;
+      --accent: #3d5b49;
+      --accent-ink: #f5f1e5;
+      --ok: #2f7655;
+      --warn: #a06120;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+      --latin: Georgia, "Times New Roman", serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image: radial-gradient(color-mix(in srgb, var(--ink) 4.5%, transparent) .7px, transparent .85px);
+      background-size: 9px 9px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+    ::selection { background: var(--brand); color: var(--brand-ink); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+    svg { display: block; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .container { width: min(100% - 48px, 1180px); margin-inline: auto; }
+    .sr-only {
+      position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+      overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin: 0;
+      color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.5; letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 23px; height: 1px; background: currentColor; opacity: .65; flex: none; }
+
+    /* Top bar */
+    .topbar { padding: 15px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 66%, transparent); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; font-size: 18px; font-weight: 700; letter-spacing: .06em; }
+    .brand-mark { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: var(--ink); color: var(--bg); }
+    .brand-mark .icon { width: 20px; height: 20px; }
+    .brand-name { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .topbar-meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; letter-spacing: .03em; white-space: nowrap; }
+    .meta-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line); flex: none; }
+
+    /* Intro */
+    .page-main { padding-top: clamp(28px, 4vw, 46px); padding-bottom: 8px; }
+    .page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 52px; }
+    .page-intro h1 {
+      margin: 12px 0 0; font-family: var(--serif); font-weight: 600;
+      font-size: clamp(34px, 4vw, 50px); line-height: 1.25; letter-spacing: .025em;
+      text-wrap: balance;
+    }
+    .intro-note { max-width: 312px; margin: 0 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.9; }
+
+    /* Main layout */
+    .focus-layout {
+      display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, .76fr);
+      align-items: start; gap: 22px; margin-top: 28px;
+    }
+
+    /* Timer card */
+    .timer-card {
+      position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+      padding: 25px clamp(20px, 3vw, 30px) 27px; border-radius: 28px;
+      background: var(--ink); color: var(--bg);
+      box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 17%, transparent);
+    }
+    .timer-card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: radial-gradient(circle at 93% -2%, color-mix(in srgb, var(--brand) 40%, transparent), transparent 39%);
+    }
+    .timer-card::after {
+      content: ""; position: absolute; z-index: -1; right: -138px; top: -150px; width: 370px; aspect-ratio: 1;
+      border: 1px solid color-mix(in srgb, var(--bg) 15%, transparent); border-radius: 50%; pointer-events: none;
+    }
+    .timer-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; }
+    .mode-switch {
+      display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--bg) 12%, transparent);
+      background: color-mix(in srgb, var(--bg) 8%, transparent);
+    }
+    .mode-tab {
+      display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; padding: 7px 13px;
+      border: 0; border-radius: 999px; background: transparent; cursor: pointer; white-space: nowrap;
+      color: color-mix(in srgb, var(--bg) 67%, transparent); font-size: 12px; font-weight: 600; line-height: 1.5; letter-spacing: .03em;
+      transition: background .2s ease, color .2s ease;
+    }
+    .mode-tab small { font-family: var(--latin); font-size: 10px; font-weight: 400; opacity: .7; }
+    .mode-tab:hover { color: var(--bg); background: color-mix(in srgb, var(--bg) 9%, transparent); }
+    .mode-tab[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+    .mode-tab[aria-pressed="true"]:hover { background: var(--bg); color: var(--ink); }
+    .mode-tab:focus-visible { outline-color: var(--bg); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 7px; color: color-mix(in srgb, var(--bg) 64%, transparent);
+      font-size: 10.5px; line-height: 1.5; letter-spacing: .04em; white-space: nowrap;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 38%, transparent); flex: none; }
+    .status-badge[data-state="running"] .status-dot { background: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent); animation: pulse 1.8s ease-in-out infinite; }
+    .status-badge[data-state="paused"] .status-dot { background: var(--warn); }
+    .timer-notice {
+      position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 10px 12px;
+      border: 1px solid color-mix(in srgb, var(--brand) 44%, transparent); border-radius: 13px;
+      background: color-mix(in srgb, var(--brand) 16%, transparent); color: var(--bg);
+      font-size: 11.5px; line-height: 1.65; letter-spacing: .01em;
+    }
+    .timer-notice .icon { width: 15px; height: 15px; margin-top: 2px; color: var(--brand); }
+    .timer-body {
+      position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+      align-items: center; gap: 22px; margin-top: 8px;
+    }
+    .timer-dial { position: relative; width: min(100%, 345px); aspect-ratio: 1; margin-inline: auto; }
+    .timer-ring { width: 100%; height: 100%; overflow: visible; }
+    .ring-tick { stroke: color-mix(in srgb, var(--bg) 23%, transparent); stroke-width: 1.2; stroke-linecap: round; }
+    .ring-track { fill: none; stroke: color-mix(in srgb, var(--bg) 13%, transparent); stroke-width: 8; }
+    .ring-progress { fill: none; stroke: var(--brand); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .35s linear; }
+    .ring-dot-wrap { transition: transform .35s linear, opacity .2s ease; }
+    .ring-dot { fill: var(--brand); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand) 65%, transparent)); }
+    .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+    .dial-mode { margin-bottom: 3px; color: color-mix(in srgb, var(--bg) 59%, transparent); font-size: 10px; font-weight: 600; line-height: 1.5; letter-spacing: .22em; }
+    .timer-digits {
+      color: var(--bg); font-family: var(--latin); font-size: clamp(48px, 5vw, 68px); font-weight: 500;
+      line-height: 1.05; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .dial-sub { min-height: 18px; margin-top: 7px; color: color-mix(in srgb, var(--bg) 59%, transparent); font-size: 10.5px; line-height: 1.6; letter-spacing: .02em; }
+    .timer-context { min-width: 0; padding: 4px 2px; }
+    .context-label {
+      display: flex; align-items: center; gap: 8px; margin: 0;
+      color: color-mix(in srgb, var(--bg) 57%, transparent); font-size: 9.5px; font-weight: 600; line-height: 1.6; letter-spacing: .16em;
+    }
+    .context-label::before { content: ""; width: 15px; height: 1px; background: currentColor; opacity: .7; flex: none; }
+    .context-task {
+      min-height: 2.9em; margin: 10px 0 7px; color: var(--bg); font-family: var(--serif); font-weight: 600;
+      font-size: clamp(20px, 2vw, 26px); line-height: 1.45; letter-spacing: .02em;
+    }
+    .context-hint { min-height: 40px; margin: 0 0 21px; color: color-mix(in srgb, var(--bg) 60%, transparent); font-size: 11.5px; line-height: 1.75; }
+    .timer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .timer-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px;
+      border: 0; border-radius: 999px; background: var(--brand); color: var(--brand-ink); cursor: pointer;
+      font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .03em;
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--brand) 32%, transparent);
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .timer-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .timer-primary:active { transform: translateY(0); }
+    .timer-primary .icon { width: 15px; height: 15px; }
+    .timer-primary:focus-visible { outline-color: var(--bg); }
+    .timer-reset {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 17px;
+      border: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); border-radius: 999px; background: transparent;
+      color: var(--bg); cursor: pointer; font-size: 12px; font-weight: 500; line-height: 1.2; letter-spacing: .03em;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .timer-reset:hover { background: color-mix(in srgb, var(--bg) 10%, transparent); border-color: color-mix(in srgb, var(--bg) 35%, transparent); }
+    .timer-reset .icon { width: 15px; height: 15px; }
+    .timer-reset:focus-visible { outline-color: var(--bg); }
+    .cycle-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; margin-top: 18px; color: color-mix(in srgb, var(--bg) 58%, transparent); font-size: 10.5px; line-height: 1.5; letter-spacing: .02em; }
+    .cycle-dots { display: flex; align-items: center; gap: 5px; }
+    .cycle-dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); transition: background .25s ease, border-color .25s ease; }
+    .cycle-dots i.on { background: var(--brand); border-color: var(--brand); }
+
+    /* Task card */
+    .task-card {
+      display: flex; flex-direction: column; min-width: 0; padding: 24px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+      box-shadow: 0 16px 40px color-mix(in srgb, var(--ink) 5%, transparent);
+    }
+    .task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .task-head h2 { margin: 7px 0 0; font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.35; letter-spacing: .02em; }
+    .task-count {
+      flex: none; margin-top: 5px; padding: 5px 9px; border-radius: 999px; background: var(--surface-2);
+      color: var(--muted); font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+    }
+    .task-progress { height: 3px; margin: 13px 0 17px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .task-progress span { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--brand); transition: width .35s ease; }
+    .task-form { display: flex; align-items: stretch; gap: 8px; margin-bottom: 13px; }
+    .task-input {
+      flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 13px;
+      background: var(--bg); color: var(--ink); font-size: 12.5px; line-height: 1.5;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .task-input::placeholder { color: var(--muted); opacity: .8; }
+    .task-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 17%, transparent); }
+    .task-add-btn {
+      flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 42px; padding: 0 13px;
+      border: 0; border-radius: 13px; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+      font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; transition: filter .2s ease, transform .2s ease;
+    }
+    .task-add-btn .icon { width: 13px; height: 13px; stroke-width: 2; }
+    .task-add-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .task-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .task-item {
+      display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 6px 7px 8px;
+      border: 1px solid transparent; border-radius: 12px; transition: background .2s ease, border-color .2s ease;
+    }
+    .task-item:hover { background: color-mix(in srgb, var(--surface-2) 46%, transparent); }
+    .task-item.is-current { background: color-mix(in srgb, var(--brand) 8%, var(--surface)); border-color: color-mix(in srgb, var(--brand) 24%, transparent); box-shadow: inset 2px 0 0 var(--brand); }
+    .task-item.is-current:hover { background: color-mix(in srgb, var(--brand) 11%, var(--surface)); }
+    .task-check {
+      flex: none; width: 23px; height: 23px; padding: 0; display: grid; place-items: center;
+      border: 1.5px solid var(--line); border-radius: 50%; background: transparent; color: var(--accent-ink); cursor: pointer;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .task-check:hover { border-color: var(--ink); }
+    .task-check .icon { width: 13px; height: 13px; opacity: 0; stroke-width: 2.5; transform: scale(.65); transition: opacity .2s ease, transform .2s ease; }
+    .task-check[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .task-check[aria-checked="true"] .icon { opacity: 1; transform: scale(1); }
+    .task-select { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 0; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+    .task-select:disabled { cursor: default; }
+    .task-name { color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.55; letter-spacing: .01em; overflow-wrap: anywhere; transition: color .2s ease; }
+    .task-meta { color: var(--muted); font-size: 10px; line-height: 1.5; letter-spacing: .02em; }
+    .task-item.is-current .task-meta { color: var(--brand); font-weight: 600; }
+    .task-item.is-done .task-name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+    .task-delete {
+      flex: none; width: 29px; height: 29px; padding: 0; display: grid; place-items: center;
+      border: 0; border-radius: 50%; background: transparent; color: var(--muted); opacity: .56; cursor: pointer;
+      transition: opacity .2s ease, background .2s ease, color .2s ease;
+    }
+    .task-delete:hover { opacity: 1; background: var(--surface-2); color: var(--ink); }
+    .task-delete .icon { width: 14px; height: 14px; }
+    .task-empty { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 22px 10px 16px; text-align: center; }
+    .task-empty svg { width: 84px; height: auto; margin-bottom: 3px; color: var(--muted); }
+    .task-empty h3 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.4; }
+    .task-empty p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+    .task-foot {
+      display: flex; align-items: flex-start; gap: 7px; margin: 15px 0 0; padding-top: 13px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 66%, transparent);
+      color: var(--muted); font-size: 10.5px; line-height: 1.75;
+    }
+    .task-foot .icon { width: 14px; height: 14px; margin-top: 2px; color: var(--brand); }
+
+    /* Insights */
+    .insights {
+      display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; gap: 28px;
+      margin-top: 22px; padding: 23px 28px 21px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 24px;
+    }
+    .today-block { min-width: 0; padding-right: 26px; border-right: 1px solid var(--line); }
+    .today-block h2 { margin: 7px 0 12px; font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.35; letter-spacing: .02em; }
+    .today-numbers { display: flex; align-items: flex-end; gap: 28px; }
+    .today-stat { display: flex; flex-direction: column; gap: 2px; }
+    .today-stat strong { color: var(--ink); font-family: var(--latin); font-size: 43px; font-weight: 500; line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+    .today-stat span { color: var(--muted); font-size: 10.5px; line-height: 1.6; letter-spacing: .05em; }
+    .today-note { margin: 11px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.7; }
+    .week-block { min-width: 0; }
+    .week-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 9px; }
+    .week-head h3 { margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.5; letter-spacing: .03em; }
+    .week-head span { color: var(--muted); font-size: 10.5px; line-height: 1.5; white-space: nowrap; }
+    .week-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 8px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .bar-value { min-height: 12px; color: var(--muted); font-family: var(--latin); font-size: 9.5px; line-height: 1.2; }
+    .bar-track { width: 100%; height: 82px; display: flex; align-items: flex-end; justify-content: center; }
+    .bar-fill { display: block; width: min(100%, 22px); min-height: 4px; border-radius: 6px 6px 3px 3px; background: var(--surface-2); transition: height .4s ease, background .2s ease; }
+    .bar-col.is-today .bar-fill { background: var(--brand); }
+    .bar-col.is-today .bar-value { color: var(--ink); font-weight: 600; }
+    .bar-day { color: var(--muted); font-size: 10px; line-height: 1.4; white-space: nowrap; }
+    .bar-col.is-today .bar-day { color: var(--ink); font-weight: 700; }
+
+    .page-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 22px; padding-bottom: 26px; color: var(--muted); font-size: 10.5px; line-height: 1.6; letter-spacing: .03em; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; z-index: 100; max-width: min(440px, calc(100vw - 32px));
+      padding: 10px 17px 10px 14px; border: 1px solid color-mix(in srgb, var(--bg) 13%, transparent); border-radius: 999px;
+      background: var(--ink); color: var(--bg); box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 24%, transparent);
+      font-size: 12px; font-weight: 500; line-height: 1.6; letter-spacing: .02em; text-align: center;
+      opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .24s ease, transform .24s ease;
+    }
+    .toast::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--brand); vertical-align: 1px; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 19%, transparent); opacity: 1; } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 5%, transparent); opacity: .72; } }
+
+    @media (max-width: 1040px) {
+      .focus-layout { grid-template-columns: minmax(0, 1.28fr) minmax(0, .8fr); gap: 18px; }
+      .timer-card { padding: 23px 20px 25px; }
+      .timer-body { gap: 14px; }
+      .timer-dial { width: min(100%, 305px); }
+      .task-card { padding: 21px 19px; }
+    }
+    @media (max-width: 920px) {
+      .focus-layout { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+      .timer-dial { width: min(100%, 340px); }
+      .timer-body { gap: 26px; }
+      .timer-card { padding: 25px clamp(22px, 4vw, 32px) 27px; }
+      .task-card { padding: 23px clamp(20px, 4vw, 28px); }
+      .context-task { min-height: 0; }
+    }
+    @media (max-width: 760px) {
+      .page-intro { flex-direction: column; align-items: flex-start; gap: 11px; }
+      .intro-note { max-width: 530px; margin: 0; }
+      .insights { grid-template-columns: minmax(0, 1fr); gap: 17px; padding: 20px; }
+      .today-block { padding-right: 0; padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .today-block h2 { margin-bottom: 10px; }
+    }
+    @media (max-width: 560px) {
+      .container { width: min(100% - 36px, 1180px); }
+      .topbar { padding: 11px 0; }
+      .brand { gap: 8px; font-size: 16px; }
+      .brand-mark { width: 33px; height: 33px; border-radius: 11px; }
+      .brand-mark .icon { width: 18px; height: 18px; }
+      .brand-name { max-width: 48vw; }
+      .topbar-meta { gap: 0; font-size: 10px; }
+      .meta-sep, .header-focus { display: none; }
+      .page-main { padding-top: 25px; }
+      .page-intro h1 { font-size: 34px; line-height: 1.28; }
+      .intro-note { font-size: 12px; line-height: 1.85; }
+      .focus-layout { margin-top: 20px; gap: 15px; }
+      .timer-card { padding: 18px 15px 21px; border-radius: 24px; }
+      .timer-top { align-items: flex-start; gap: 9px 10px; }
+      .mode-switch { width: 100%; justify-content: space-between; }
+      .mode-tab { flex: 1; padding: 8px 5px; font-size: 11.5px; }
+      .status-badge { margin-left: 2px; }
+      .timer-body { grid-template-columns: minmax(0, 1fr); gap: 17px; margin-top: 10px; }
+      .timer-dial { width: min(76vw, 270px); }
+      .timer-digits { font-size: 53px; }
+      .timer-context { padding: 0 2px 2px; text-align: center; }
+      .context-label { justify-content: center; }
+      .context-task { min-height: 0; margin: 8px 0 6px; font-size: 21px; }
+      .context-hint { min-height: 0; margin-bottom: 16px; font-size: 11px; }
+      .timer-controls { justify-content: center; gap: 8px; }
+      .cycle-row { justify-content: center; margin-top: 15px; }
+      .timer-notice { margin-top: 11px; font-size: 11px; padding: 9px 10px; }
+      .task-card { padding: 19px 15px 17px; border-radius: 22px; }
+      .task-head h2 { font-size: 23px; }
+      .task-form { gap: 7px; }
+      .task-input { height: 41px; font-size: 12px; padding-inline: 11px; }
+      .task-add-btn { height: 41px; padding-inline: 11px; font-size: 11.5px; }
+      .task-item { padding-left: 7px; }
+      .task-name { font-size: 12px; }
+      .insights { padding: 18px 15px 16px; border-radius: 21px; }
+      .today-stat strong { font-size: 38px; }
+      .bar-track { height: 70px; }
+      .week-chart { gap: 5px; }
+      .page-footer { padding-top: 18px; padding-bottom: 20px; }
+      .toast { bottom: 14px; border-radius: 14px; font-size: 11.5px; }
+    }
+    @media (max-width: 390px) {
+      .timer-card { padding: 16px 12px 19px; }
+      .mode-tab { font-size: 11px; gap: 4px; }
+      .timer-dial { width: min(74vw, 246px); }
+      .timer-digits { font-size: 48px; }
+      .timer-primary { min-height: 44px; padding-inline: 17px; font-size: 12.5px; }
+      .timer-reset { min-height: 44px; padding-inline: 14px; font-size: 11.5px; }
+      .task-head h2 { font-size: 21px; }
+      .task-count { font-size: 9.5px; padding-inline: 7px; }
+      .bar-value { font-size: 9px; }
+      .bar-day { font-size: 9.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  {{THEME_CSS}}
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4.8 10.5a7.5 7.5 0 1 1 2.1 6.3M4.5 4.8v6h6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-15 4-15 11 0 3 2 5 5 5 7 0 10-7 10-16Z"/><path d="M5 19c3-4 7-7 11-9"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="topbar" id="top">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="{{APP_NAME}} 首页">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+        <span class="brand-name">{{APP_NAME}}</span>
+      </a>
+      <div class="topbar-meta">
+        <span id="topbarDate">今天</span>
+        <span class="meta-sep" aria-hidden="true"></span>
+        <span class="header-focus" id="headerFocus">今日已专注 0 分钟</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <section class="page-intro" aria-labelledby="pageTitle">
+      <div>
+        <p class="eyebrow">One thing at a time</p>
+        <h1 id="pageTitle">把注意力，<br>放回一件事上。</h1>
+      </div>
+      <p class="intro-note">关掉多余的声音，留一段不被打扰的时间。开始就好，剩下的交给专注。</p>
+    </section>
+
+    <div class="focus-layout">
+      <section class="timer-card" aria-labelledby="timerTitle">
+        <h2 class="sr-only" id="timerTitle">专注计时器</h2>
+        <div class="timer-top">
+          <div class="mode-switch" role="group" aria-label="计时模式">
+            <button class="mode-tab" type="button" data-mode="focus" aria-pressed="true">专注 <small>25</small></button>
+            <button class="mode-tab" type="button" data-mode="short" aria-pressed="false">短休 <small>5</small></button>
+            <button class="mode-tab" type="button" data-mode="long" aria-pressed="false">长休 <small>15</small></button>
+          </div>
+          <div class="status-badge" id="statusBadge" data-state="idle" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">准备开始</span>
+          </div>
+        </div>
+
+        <div class="timer-notice" id="timerNotice" role="status" aria-live="polite" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+          <span id="timerNoticeText"></span>
+        </div>
+
+        <div class="timer-body">
+          <div class="timer-dial" id="timerDial" role="timer" aria-live="off" aria-label="专注倒计时，剩余 25 分钟">
+            <svg class="timer-ring" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+              <g id="ringTicks"></g>
+              <circle class="ring-track" cx="160" cy="160" r="132"></circle>
+              <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="132" transform="rotate(-90 160 160)"></circle>
+              <g class="ring-dot-wrap" id="ringDot">
+                <circle class="ring-dot" cx="0" cy="0" r="6"></circle>
+              </g>
+            </svg>
+            <div class="dial-center">
+              <span class="dial-mode" id="dialMode">专注</span>
+              <strong class="timer-digits" id="timerDigits">25:00</strong>
+              <span class="dial-sub" id="dialSub">准备好，就开始</span>
+            </div>
+          </div>
+
+          <div class="timer-context">
+            <p class="context-label" id="contextLabel">现在专注</p>
+            <h2 class="context-task" id="activeTaskName">完成季度提案大纲</h2>
+            <p class="context-hint" id="activeTaskHint">此刻只做这一件事。25 分钟后再决定下一步。</p>
+            <div class="timer-controls">
+              <button class="timer-primary" id="primaryTimerBtn" type="button">
+                <svg class="icon" aria-hidden="true"><use id="primaryIcon" href="#i-play"></use></svg>
+                <span id="primaryText">开始专注</span>
+              </button>
+              <button class="timer-reset" id="resetTimerBtn" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-rotate"></use></svg>重置
+              </button>
+            </div>
+            <div class="cycle-row">
+              <span id="cycleLabel">本组已完成 0 / 4</span>
+              <span class="cycle-dots" id="cycleDots" role="img" aria-label="本组专注进度 0 / 4">
+                <i></i><i></i><i></i><i></i>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="task-card" aria-labelledby="taskTitle">
+        <div class="task-head">
+          <div>
+            <p class="eyebrow">Today's list</p>
+            <h2 id="taskTitle">今天要做的事</h2>
+          </div>
+          <span class="task-count" id="taskCount" aria-live="polite">0 / 0 已完成</span>
+        </div>
+        <div class="task-progress" id="taskProgress" role="progressbar" aria-label="任务完成进度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+          <span id="taskProgressFill"></span>
+        </div>
+        <form class="task-form" id="taskForm" novalidate>
+          <label class="sr-only" for="taskInput">添加新任务</label>
+          <input class="task-input" id="taskInput" type="text" maxlength="60" placeholder="写下下一件要专注的事…" autocomplete="off" enterkeyhint="done">
+          <button class="task-add-btn" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>添加
+          </button>
+        </form>
+        <ul class="task-list" id="taskList" aria-label="任务清单"></ul>
+        <p class="task-foot">
+          <svg class="icon" aria-hidden="true"><use href="#i-leaf"></use></svg>
+          <span>点一下任务名，把它设为当前专注；完成一件，就划掉一件。</span>
+        </p>
+      </section>
+    </div>
+
+    <section class="insights" aria-label="专注统计">
+      <div class="today-block">
+        <p class="eyebrow">Today</p>
+        <h2>今天的专注</h2>
+        <div class="today-numbers" aria-live="polite">
+          <div class="today-stat">
+            <strong id="todayCount">00</strong>
+            <span>次专注</span>
+          </div>
+          <div class="today-stat">
+            <strong id="todayMinutes">0</strong>
+            <span>分钟</span>
+          </div>
+        </div>
+        <p class="today-note" id="todayNote">今天还没有开始，挑一件小事，先专注 25 分钟。</p>
+      </div>
+      <div class="week-block">
+        <div class="week-head">
+          <h3>最近 7 天</h3>
+          <span id="weekTotal">累计 0 分钟</span>
+        </div>
+        <div class="week-chart" id="weekChart" role="group" aria-label="最近 7 天每日专注分钟数"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container page-footer">
+    <span>专注当下，一次只做一件事。</span>
+    <span>每一次投入，都算数。</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'forma:focus:v1';
+      const MODES = {
+        focus: { label: '专注', minutes: 25, seconds: 1500 },
+        short: { label: '短休', minutes: 5, seconds: 300 },
+        long: { label: '长休', minutes: 15, seconds: 900 }
+      };
+      const MODE_ORDER = ['focus', 'short', 'long'];
+      const RING_RADIUS = 132;
+      const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+      const baseTitle = document.title;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      const topbarDate = document.getElementById('topbarDate');
+      const headerFocus = document.getElementById('headerFocus');
+      const timerNotice = document.getElementById('timerNotice');
+      const timerNoticeText = document.getElementById('timerNoticeText');
+      const timerDial = document.getElementById('timerDial');
+      const ringTicks = document.getElementById('ringTicks');
+      const ringProgress = document.getElementById('ringProgress');
+      const ringDot = document.getElementById('ringDot');
+      const dialMode = document.getElementById('dialMode');
+      const timerDigits = document.getElementById('timerDigits');
+      const dialSub = document.getElementById('dialSub');
+      const contextLabel = document.getElementById('contextLabel');
+      const activeTaskName = document.getElementById('activeTaskName');
+      const activeTaskHint = document.getElementById('activeTaskHint');
+      const primaryTimerBtn = document.getElementById('primaryTimerBtn');
+      const primaryIcon = document.getElementById('primaryIcon');
+      const primaryText = document.getElementById('primaryText');
+      const resetTimerBtn = document.getElementById('resetTimerBtn');
+      const cycleLabel = document.getElementById('cycleLabel');
+      const cycleDots = document.getElementById('cycleDots');
+      const cycleEls = Array.from(cycleDots.querySelectorAll('i'));
+      const modeTabs = Array.from(document.querySelectorAll('[data-mode]'));
+      const statusBadge = document.getElementById('statusBadge');
+      const statusText = document.getElementById('statusText');
+      const taskCount = document.getElementById('taskCount');
+      const taskProgress = document.getElementById('taskProgress');
+      const taskProgressFill = document.getElementById('taskProgressFill');
+      const taskForm = document.getElementById('taskForm');
+      const taskInput = document.getElementById('taskInput');
+      const taskList = document.getElementById('taskList');
+      const todayCountEl = document.getElementById('todayCount');
+      const todayMinutesEl = document.getElementById('todayMinutes');
+      const todayNote = document.getElementById('todayNote');
+      const weekTotal = document.getElementById('weekTotal');
+      const weekChart = document.getElementById('weekChart');
+      const toastEl = document.getElementById('toast');
+
+      let state = loadState();
+      let ticker = 0;
+      let toastTimer = 0;
+      let storageWarned = false;
+      let lastStatsDateKey = '';
+
+      function pad(value) {
+        return String(value).padStart(2, '0');
+      }
+
+      function dateKey(date) {
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      }
+
+      function formatTime(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds));
+        return `${pad(Math.floor(safe / 60))}:${pad(safe % 60)}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      }
+
+      function makeSeedHistory() {
+        const now = new Date();
+        const baseline = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const plan = [
+          { daysAgo: 0, count: 2 }, { daysAgo: 1, count: 3 }, { daysAgo: 2, count: 1 },
+          { daysAgo: 3, count: 2 }, { daysAgo: 4, count: 0 }, { daysAgo: 5, count: 1 }, { daysAgo: 6, count: 2 }
+        ];
+        const history = [];
+        for (const item of plan) {
+          const day = new Date(baseline.getFullYear(), baseline.getMonth(), baseline.getDate() - item.daysAgo, 12, 0, 0);
+          for (let index = 0; index < item.count; index += 1) {
+            const completedAt = item.daysAgo === 0
+              ? Date.now() - (item.count - index) * 55 * 60 * 1000
+              : day.getTime() + index * 60 * 1000;
+            history.push({
+              id: `seed-${item.daysAgo}-${index}`,
+              date: dateKey(day),
+              minutes: 25,
+              completedAt,
+              taskTitle: ''
+            });
+          }
+        }
+        return history;
+      }
+
+      function makeDefaultState() {
+        const now = Date.now();
+        return {
+          tasks: [
+            { id: 'task-1', title: '完成季度提案大纲', done: false, createdAt: now - 5400000 },
+            { id: 'task-2', title: '回复设计评审的三条意见', done: false, createdAt: now - 3600000 },
+            { id: 'task-3', title: '整理下周的阅读清单', done: true, createdAt: now - 1800000 }
+          ],
+          currentTaskId: 'task-1',
+          timer: { mode: 'focus', remaining: MODES.focus.seconds, endAt: null, running: false },
+          history: makeSeedHistory()
+        };
+      }
+
+      function loadState() {
+        const fallback = makeDefaultState();
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          return fallback;
+        }
+        if (!raw) return fallback;
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return fallback;
+
+          const tasks = [];
+          if (Array.isArray(parsed.tasks)) {
+            const seenTaskIds = new Set();
+            for (const item of parsed.tasks) {
+              if (!item || typeof item !== 'object' || typeof item.title !== 'string') continue;
+              const title = item.title.replace(/\s+/g, ' ').trim().slice(0, 60);
+              if (!title) continue;
+              let id = typeof item.id === 'string' && item.id ? item.id.slice(0, 80) : 'task-' + Math.random().toString(36).slice(2, 9);
+              while (seenTaskIds.has(id)) id = id + '-' + Math.random().toString(36).slice(2, 5);
+              seenTaskIds.add(id);
+              const created = Number(item.createdAt);
+              tasks.push({
+                id,
+                title,
+                done: item.done === true,
+                createdAt: Number.isFinite(created) ? created : Date.now()
+              });
+            }
+          } else {
+            tasks.push(...fallback.tasks.map((task) => ({ ...task })));
+          }
+
+          let currentTaskId = typeof parsed.currentTaskId === 'string' ? parsed.currentTaskId : null;
+          if (!tasks.some((task) => task.id === currentTaskId && !task.done)) {
+            const nextOpen = tasks.find((task) => !task.done);
+            currentTaskId = nextOpen ? nextOpen.id : null;
+          }
+
+          const rawTimer = parsed.timer && typeof parsed.timer === 'object' ? parsed.timer : null;
+          const mode = rawTimer && MODE_ORDER.includes(rawTimer.mode) ? rawTimer.mode : 'focus';
+          const total = MODES[mode].seconds;
+          let remaining = rawTimer ? Math.floor(Number(rawTimer.remaining)) : total;
+          if (!Number.isFinite(remaining)) remaining = total;
+          remaining = Math.min(total, Math.max(0, remaining));
+          let running = rawTimer ? rawTimer.running === true : false;
+          let endAt = rawTimer ? Number(rawTimer.endAt) : null;
+          if (running) {
+            if (!Number.isFinite(endAt)) {
+              running = false;
+              endAt = null;
+              remaining = total;
+            } else {
+              const leftMs = endAt - Date.now();
+              remaining = leftMs > 0 ? Math.min(total, Math.ceil(leftMs / 1000)) : 0;
+            }
+          } else {
+            endAt = null;
+            if (remaining <= 0) remaining = total;
+          }
+
+          let history;
+          if (Array.isArray(parsed.history)) {
+            history = [];
+            const seenHistoryIds = new Set();
+            for (const item of parsed.history) {
+              if (!item || typeof item !== 'object') continue;
+              const minutes = Number(item.minutes);
+              if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 240) continue;
+              const completedAtRaw = Number(item.completedAt);
+              const hasCompletedAt = Number.isFinite(completedAtRaw);
+              const date = typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+                ? item.date
+                : (hasCompletedAt ? dateKey(new Date(completedAtRaw)) : null);
+              if (!date) continue;
+              let id = typeof item.id === 'string' && item.id ? item.id.slice(0, 90) : 'session-' + Math.random().toString(36).slice(2, 9);
+              while (seenHistoryIds.has(id)) id = id + '-' + Math.random().toString(36).slice(2, 5);
+              seenHistoryIds.add(id);
+              history.push({
+                id,
+                date,
+                minutes: Math.round(minutes),
+                completedAt: hasCompletedAt ? completedAtRaw : Date.parse(date + 'T12:00:00'),
+                taskTitle: typeof item.taskTitle === 'string' ? item.taskTitle.slice(0, 60) : ''
+              });
+            }
+          } else {
+            history = fallback.history;
+          }
+
+          return { tasks, currentTaskId, timer: { mode, remaining, endAt, running }, history };
+        } catch (error) {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          if (!storageWarned) {
+            storageWarned = true;
+            showToast('本地存储暂时不可用，当前更改可能无法保留');
+          }
+        }
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      function currentTask() {
+        return state.tasks.find((task) => task.id === state.currentTaskId && !task.done) || null;
+      }
+
+      function showNotice(message) {
+        timerNoticeText.textContent = message;
+        timerNotice.hidden = false;
+      }
+
+      function hideNotice() {
+        timerNotice.hidden = true;
+        timerNoticeText.textContent = '';
+      }
+
+      /* ---------- Task list ---------- */
+      function renderTasks() {
+        const doneCount = state.tasks.filter((task) => task.done).length;
+        const totalCount = state.tasks.length;
+        taskCount.textContent = `${doneCount} / ${totalCount} 已完成`;
+        taskProgress.setAttribute('aria-valuemax', String(totalCount));
+        taskProgress.setAttribute('aria-valuenow', String(doneCount));
+        taskProgressFill.style.width = totalCount ? `${(doneCount / totalCount) * 100}%` : '0%';
+
+        if (!totalCount) {
+          taskList.innerHTML = `
+            <li class="task-empty">
+              <svg viewBox="0 0 120 92" aria-hidden="true" focusable="false">
+                <circle cx="60" cy="46" r="39" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 6" opacity=".7"/>
+                <rect x="36" y="26" width="48" height="46" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                <path d="M48 44h24M48 54h15M74 64l7 7 12-15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="88" cy="29" r="3" fill="var(--brand)"/>
+              </svg>
+              <h3>清单空空的</h3>
+              <p>写下一件小事，从这里开始。</p>
+            </li>`;
+          return;
+        }
+
+        taskList.innerHTML = state.tasks.map((task) => {
+          const isCurrent = !task.done && task.id === state.currentTaskId;
+          const meta = task.done ? '已完成 · 取消勾选可重新选择' : (isCurrent ? '当前专注中' : '点击设为当前任务');
+          const toggleLabel = task.done ? '已完成，点击取消完成' : '标记为已完成';
+          return `
+            <li class="task-item${isCurrent ? ' is-current' : ''}${task.done ? ' is-done' : ''}">
+              <button class="task-check" type="button" role="checkbox" aria-checked="${task.done ? 'true' : 'false'}" data-task-action="toggle" data-task-id="${escapeHtml(task.id)}" aria-label="${escapeHtml(task.title)}：${toggleLabel}">
+                <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <button class="task-select" type="button" data-task-action="select" data-task-id="${escapeHtml(task.id)}" aria-pressed="${isCurrent ? 'true' : 'false'}" ${task.done ? 'disabled' : ''} aria-label="${escapeHtml(task.title)}，${escapeHtml(meta)}">
+                <span class="task-name">${escapeHtml(task.title)}</span>
+                <span class="task-meta">${meta}</span>
+              </button>
+              <button class="task-delete" type="button" data-task-action="delete" data-task-id="${escapeHtml(task.id)}" aria-label="删除任务：${escapeHtml(task.title)}">
+                <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+              </button>
+            </li>`;
+        }).join('');
+      }
+
+      function restoreTaskFocus(taskId, action) {
+        window.setTimeout(() => {
+          const buttons = Array.from(taskList.querySelectorAll('[data-task-action]'));
+          let target = buttons.find((button) => button.dataset.taskId === taskId && button.dataset.taskAction === action && !button.disabled);
+          if (!target) target = buttons.find((button) => button.dataset.taskId === taskId && button.dataset.taskAction === 'toggle');
+          if (!target) target = buttons[0] || taskInput;
+          target.focus({ preventScroll: true });
+        }, 0);
+      }
+
+      function addTask(rawTitle) {
+        const title = rawTitle.replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (!title) {
+          showToast('先写下一件想做的事');
+          taskInput.focus();
+          return;
+        }
+        if (state.tasks.some((task) => !task.done && task.title.toLowerCase() === title.toLowerCase())) {
+          showToast('清单里已经有这件待办了');
+          taskInput.focus();
+          return;
+        }
+        const id = 'task-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+        state.tasks.push({ id, title, done: false, createdAt: Date.now() });
+        const hasCurrent = state.tasks.some((task) => task.id === state.currentTaskId && !task.done);
+        if (!hasCurrent) state.currentTaskId = id;
+        saveState();
+        taskInput.value = '';
+        renderTasks();
+        paintTimer();
+        showToast('已加入今天清单');
+        taskInput.focus({ preventScroll: true });
+      }
+
+      function toggleTask(id) {
+        const task = state.tasks.find((item) => item.id === id);
+        if (!task) return;
+        task.done = !task.done;
+        if (task.done && state.currentTaskId === id) {
+          const next = state.tasks.find((item) => !item.done);
+          state.currentTaskId = next ? next.id : null;
+        } else if (!task.done && !state.currentTaskId) {
+          state.currentTaskId = id;
+        }
+        saveState();
+        renderTasks();
+        paintTimer();
+        restoreTaskFocus(id, 'toggle');
+        showToast(task.done ? '完成一件，给自己一个小小的肯定。' : '已恢复为待办，可以重新选择。');
+      }
+
+      function selectTask(id) {
+        const task = state.tasks.find((item) => item.id === id);
+        if (!task || task.done || state.currentTaskId === id) return;
+        state.currentTaskId = id;
+        saveState();
+        renderTasks();
+        paintTimer();
+        restoreTaskFocus(id, 'select');
+        showToast('已设为当前专注任务');
+      }
+
+      function deleteTask(id) {
+        const index = state.tasks.findIndex((item) => item.id === id);
+        if (index < 0) return;
+        state.tasks.splice(index, 1);
+        if (state.currentTaskId === id) {
+          const next = state.tasks.find((item) => !item.done);
+          state.currentTaskId = next ? next.id : null;
+        }
+        saveState();
+        renderTasks();
+        paintTimer();
+        showToast('已删除任务');
+        taskInput.focus({ preventScroll: true });
+      }
+
+      /* ---------- Timer ---------- */
+      function buildTicks() {
+        let markup = '';
+        for (let index = 0; index < 60; index += 1) {
+          const angle = ((index * 6) - 90) * Math.PI / 180;
+          const outer = 156;
+          const inner = index % 5 === 0 ? 148 : 152;
+          const x1 = 160 + Math.cos(angle) * inner;
+          const y1 = 160 + Math.sin(angle) * inner;
+          const x2 = 160 + Math.cos(angle) * outer;
+          const y2 = 160 + Math.sin(angle) * outer;
+          markup += `<line class="ring-tick" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`;
+        }
+        ringTicks.innerHTML = markup;
+      }
+
+      function paintContext() {
+        const timer = state.timer;
+        const task = currentTask();
+        const resting = timer.mode !== 'focus';
+        contextLabel.textContent = resting ? '现在休息' : '现在专注';
+        if (task) {
+          activeTaskName.textContent = task.title;
+          activeTaskHint.textContent = resting
+            ? '先松开肩膀，剩下的等会儿再说。'
+            : '此刻只做这一件事。25 分钟后再决定下一步。';
+        } else {
+          activeTaskName.textContent = resting ? '安心休息' : '自由专注';
+          activeTaskHint.textContent = resting
+            ? '喝口水，看看窗外，让注意力歇一会儿。'
+            : '还没有选定任务，可以在清单里挑一件，或就这样放空一会儿。';
+        }
+      }
+
+      function paintTimer() {
+        const timer = state.timer;
+        const info = MODES[timer.mode];
+        const total = info.seconds;
+        const remaining = Math.max(0, Math.min(total, Math.round(timer.remaining)));
+        const progress = total > 0 ? remaining / total : 0;
+
+        timerDigits.textContent = formatTime(remaining);
+        ringProgress.style.strokeDasharray = `${RING_CIRC.toFixed(2)} ${RING_CIRC.toFixed(2)}`;
+        ringProgress.style.strokeDashoffset = (RING_CIRC * (1 - progress)).toFixed(2);
+        const angle = -Math.PI / 2 + 2 * Math.PI * progress;
+        ringDot.style.transform = `translate(${(160 + Math.cos(angle) * RING_RADIUS).toFixed(2)}px, ${(160 + Math.sin(angle) * RING_RADIUS).toFixed(2)}px)`;
+        ringDot.style.opacity = progress > 0 ? '1' : '0';
+
+        modeTabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.mode === timer.mode)));
+        dialMode.textContent = info.label;
+        timerDial.setAttribute('aria-label', `${info.label}倒计时，剩余 ${Math.floor(remaining / 60)} 分 ${remaining % 60} 秒`);
+
+        const paused = !timer.running && remaining < total;
+        if (timer.running) {
+          statusBadge.dataset.state = 'running';
+          statusText.textContent = timer.mode === 'focus' ? '专注中' : '休息中';
+          primaryText.textContent = '暂停';
+          primaryIcon.setAttribute('href', '#i-pause');
+          dialSub.textContent = timer.mode === 'focus' ? '正在专注，保持呼吸' : '放松一下，离开屏幕';
+        } else if (paused) {
+          statusBadge.dataset.state = 'paused';
+          statusText.textContent = '已暂停';
+          primaryText.textContent = '继续';
+          primaryIcon.setAttribute('href', '#i-play');
+          dialSub.textContent = '已暂停，随时可以继续';
+        } else {
+          statusBadge.dataset.state = 'idle';
+          statusText.textContent = timer.mode === 'focus' ? '准备开始' : '准备休息';
+          primaryText.textContent = timer.mode === 'focus' ? '开始专注' : '开始休息';
+          primaryIcon.setAttribute('href', '#i-play');
+          dialSub.textContent = timer.mode === 'focus' ? '准备好，就开始' : '给大脑一点留白';
+        }
+        primaryTimerBtn.setAttribute('aria-label', primaryText.textContent);
+        document.title = timer.running ? `${formatTime(remaining)} · ${info.label} · ${baseTitle}` : baseTitle;
+        paintContext();
+      }
+
+      function weekChartData(now) {
+        const days = [];
+        for (let offset = 6; offset >= 0; offset -= 1) {
+          const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+          const key = dateKey(day);
+          const entries = state.history.filter((item) => item.date === key);
+          days.push({
+            date: day,
+            key,
+            count: entries.length,
+            minutes: entries.reduce((sum, item) => sum + item.minutes, 0),
+            isToday: offset === 0
+          });
+        }
+        return days;
+      }
+
+      function renderStats() {
+        const now = new Date();
+        const todayKey = dateKey(now);
+        lastStatsDateKey = todayKey;
+        const todayEntries = state.history.filter((item) => item.date === todayKey);
+        const todayCountValue = todayEntries.length;
+        const todayMinutesValue = todayEntries.reduce((sum, item) => sum + item.minutes, 0);
+        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const yesterdayEntries = state.history.filter((item) => item.date === dateKey(yesterday));
+        const yesterdayMinutes = yesterdayEntries.reduce((sum, item) => sum + item.minutes, 0);
+
+        todayCountEl.textContent = pad(todayCountValue);
+        todayMinutesEl.textContent = String(todayMinutesValue);
+        headerFocus.textContent = `今日已专注 ${todayMinutesValue} 分钟`;
+        topbarDate.textContent = `${now.getMonth() + 1}月${now.getDate()}日 · 星期${'日一二三四五六'[now.getDay()]}`;
+        if (todayCountValue === 0) {
+          todayNote.textContent = '今天还没有开始，挑一件小事，先专注 25 分钟。';
+        } else if (yesterdayMinutes > 0 && todayMinutesValue > yesterdayMinutes) {
+          todayNote.textContent = `比昨天多专注了 ${todayMinutesValue - yesterdayMinutes} 分钟，状态不错。`;
+        } else if (yesterdayMinutes > 0 && todayMinutesValue === yesterdayMinutes) {
+          todayNote.textContent = '和昨天一样稳，保持自己的节奏。';
+        } else if (yesterdayMinutes > 0) {
+          todayNote.textContent = `比昨天少 ${yesterdayMinutes - todayMinutesValue} 分钟，按自己的节奏来就好。`;
+        } else {
+          todayNote.textContent = '慢慢来，每一次专注都算数。';
+        }
+
+        const step = todayCountValue === 0 ? 0 : ((todayCountValue - 1) % 4) + 1;
+        cycleEls.forEach((dot, index) => dot.classList.toggle('on', index < step));
+        cycleLabel.textContent = step === 0 ? '本组专注，等你开始' : `本组已完成 ${step} / 4`;
+        cycleDots.setAttribute('aria-label', `本组专注进度 ${step} / 4`);
+
+        const days = weekChartData(now);
+        const maxMinutes = Math.max(25, ...days.map((day) => day.minutes));
+        const weekMinutes = days.reduce((sum, day) => sum + day.minutes, 0);
+        weekTotal.textContent = `累计 ${weekMinutes} 分钟`;
+        weekChart.innerHTML = days.map((day) => {
+          const height = day.minutes > 0 ? Math.max(8, Math.round((day.minutes / maxMinutes) * 100)) : 4;
+          const label = day.isToday ? '今天' : `周${'日一二三四五六'[day.date.getDay()]}`;
+          const aria = `${day.date.getMonth() + 1}月${day.date.getDate()}日，专注 ${day.minutes} 分钟，${day.count} 次`;
+          return `<div class="bar-col${day.isToday ? ' is-today' : ''}" role="img" aria-label="${aria}" title="${aria}">
+            <span class="bar-value" aria-hidden="true">${day.minutes}</span>
+            <span class="bar-track" aria-hidden="true"><i class="bar-fill" style="height:${height}%"></i></span>
+            <span class="bar-day" aria-hidden="true">${label}</span>
+          </div>`;
+        }).join('');
+      }
+
+      function stopTicker() {
+        if (ticker) {
+          window.clearInterval(ticker);
+          ticker = 0;
+        }
+      }
+
+      function startTicker() {
+        stopTicker();
+        if (state.timer.running) ticker = window.setInterval(syncTimerFromClock, 250);
+      }
+
+      function completeTimer() {
+        const finished = state.timer;
+        const info = MODES[finished.mode];
+        const finishedAt = Number.isFinite(finished.endAt) ? finished.endAt : Date.now();
+        const finishedDate = new Date(finishedAt);
+        stopTicker();
+        hideNotice();
+
+        if (finished.mode === 'focus') {
+          const task = currentTask();
+          const minutes = Math.round(info.seconds / 60);
+          const historyEntry = {
+            id: 'session-' + finishedAt.toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+            date: dateKey(finishedDate),
+            minutes,
+            completedAt: finishedAt,
+            taskTitle: task ? task.title : ''
+          };
+          state.history.push(historyEntry);
+          const dayCount = state.history.filter((item) => item.date === historyEntry.date).length;
+          const breakMode = dayCount > 0 && dayCount % 4 === 0 ? 'long' : 'short';
+          const breakSeconds = MODES[breakMode].seconds;
+          state.timer = { mode: breakMode, remaining: breakSeconds, running: true, endAt: Date.now() + breakSeconds * 1000 };
+          saveState();
+          paintTimer();
+          renderStats();
+          startTicker();
+          showNotice(`专注完成，已记录 ${minutes} 分钟。${task ? `「${task.title}」又向前一步。` : ''}现在去${MODES[breakMode].label}，让注意力歇一会儿。`);
+          showToast(`专注完成 · 已记录 ${minutes} 分钟，自动进入${MODES[breakMode].label}`);
+        } else {
+          state.timer = { mode: 'focus', remaining: MODES.focus.seconds, running: false, endAt: null };
+          saveState();
+          paintTimer();
+          renderStats();
+          showNotice('休息结束。准备好后，开始下一轮专注。');
+          showToast('休息结束 · 准备好再开始专注');
+        }
+      }
+
+      function syncTimerFromClock() {
+        const timer = state.timer;
+        if (!timer.running) return;
+        const leftMs = timer.endAt - Date.now();
+        if (leftMs <= 0) {
+          timer.remaining = 0;
+          completeTimer();
+          return;
+        }
+        const next = Math.max(0, Math.min(MODES[timer.mode].seconds, Math.ceil(leftMs / 1000)));
+        if (next !== timer.remaining) {
+          timer.remaining = next;
+          saveState();
+          paintTimer();
+        }
+      }
+
+      function startTimer() {
+        const timer = state.timer;
+        if (timer.running) return;
+        if (timer.remaining <= 0) timer.remaining = MODES[timer.mode].seconds;
+        timer.running = true;
+        timer.endAt = Date.now() + timer.remaining * 1000;
+        hideNotice();
+        saveState();
+        paintTimer();
+        startTicker();
+        showToast(timer.mode === 'focus' ? '开始专注 · 把这一刻留给自己' : `开始${MODES[timer.mode].label} · 放松一下`);
+      }
+
+      function pauseTimer() {
+        const timer = state.timer;
+        if (!timer.running) return;
+        const leftMs = timer.endAt - Date.now();
+        if (leftMs <= 0) {
+          timer.remaining = 0;
+          completeTimer();
+          return;
+        }
+        stopTicker();
+        timer.remaining = Math.max(1, Math.min(MODES[timer.mode].seconds, Math.ceil(leftMs / 1000)));
+        timer.running = false;
+        timer.endAt = null;
+        hideNotice();
+        saveState();
+        paintTimer();
+        showToast('已暂停 · 回来时点“继续”就好');
+      }
+
+      function toggleTimer() {
+        const timer = state.timer;
+        if (timer.running) {
+          if (timer.endAt - Date.now() <= 0) {
+            timer.remaining = 0;
+            completeTimer();
+          } else {
+            pauseTimer();
+          }
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        const timer = state.timer;
+        stopTicker();
+        state.timer = { mode: timer.mode, remaining: MODES[timer.mode].seconds, running: false, endAt: null };
+        hideNotice();
+        saveState();
+        paintTimer();
+        showToast('计时已重置');
+      }
+
+      function switchMode(mode) {
+        if (!MODES[mode] || state.timer.mode === mode) return;
+        stopTicker();
+        state.timer = { mode, remaining: MODES[mode].seconds, running: false, endAt: null };
+        hideNotice();
+        saveState();
+        paintTimer();
+        showToast(`已切换到${MODES[mode].label} · ${MODES[mode].minutes} 分钟`);
+      }
+
+      /* ---------- Events ---------- */
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => switchMode(tab.dataset.mode));
+      });
+      primaryTimerBtn.addEventListener('click', toggleTimer);
+      resetTimerBtn.addEventListener('click', resetTimer);
+
+      taskForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        addTask(taskInput.value);
+      });
+      taskList.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-task-action]');
+        if (!button) return;
+        const id = button.dataset.taskId;
+        const action = button.dataset.taskAction;
+        if (action === 'toggle') toggleTask(id);
+        else if (action === 'select') selectTask(id);
+        else if (action === 'delete') deleteTask(id);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          syncTimerFromClock();
+        } else {
+          syncTimerFromClock();
+          saveState();
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        syncTimerFromClock();
+        saveState();
+      });
+
+      /* ---------- Init ---------- */
+      buildTicks();
+      renderTasks();
+      renderStats();
+      paintTimer();
+      if (state.timer.running && state.timer.endAt && state.timer.endAt - Date.now() <= 0) {
+        state.timer.remaining = 0;
+        completeTimer();
+      } else {
+        startTicker();
+        saveState();
+      }
+      window.setInterval(() => {
+        if (dateKey(new Date()) !== lastStatsDateKey) renderStats();
+      }, 30000);
+    })();
+  </script>
+</body>
+</html>

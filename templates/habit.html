@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{APP_NAME}} · 花园手记</title>
+<style>
+:root{
+  --bg:#f4f1e8;
+  --surface:#fcfaf4;
+  --surface-2:#eae5d8;
+  --ink:#1c2a22;
+  --muted:#667166;
+  --line:#d8d3c4;
+  --brand:#2d5a44;
+  --brand-ink:#f8f4e8;
+  --accent:#c26a44;
+  --accent-ink:#fff8ef;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html.is-locked,html.is-locked body{overflow:hidden}
+body{
+  margin:0;
+  min-height:100vh;
+  background-color:var(--bg);
+  background-image:radial-gradient(1100px 520px at 88% -8%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 70%);
+  background-repeat:no-repeat;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+svg{display:block}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.skip{position:fixed;left:16px;top:-80px;z-index:300;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;text-decoration:none;font-size:13px;transition:top .2s var(--ease)}
+.skip:focus{top:14px}
+.wrap{width:min(1120px,calc(100% - 56px));margin-inline:auto}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 0 8px}
+.brand{display:inline-flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--brand);color:var(--brand-ink)}
+.brand-name{font-family:var(--serif);font-weight:700;font-size:21px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-chip{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--surface) 72%,transparent);color:var(--muted);font-size:12.5px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.today-chip i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:36px;align-items:center;padding:40px 0 50px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--brand);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
+.eyebrow::before{content:"";width:26px;height:1px;background:currentColor;opacity:.55}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.9rem,5vw,4.6rem);line-height:1.16;letter-spacing:.005em;margin:20px 0 22px;overflow-wrap:anywhere}
+.hero h1 em{font-style:normal;color:var(--brand);position:relative;white-space:nowrap}
+.hero h1 em::after{content:"";position:absolute;left:2%;right:2%;bottom:.02em;height:.2em;border-radius:99px;background:color-mix(in srgb,var(--accent) 34%,transparent);z-index:-1}
+.hero-copy{min-width:0;position:relative;z-index:1}
+.hero-copy h1 em{isolation:isolate}
+.lede{max-width:35em;color:var(--muted);font-size:15.5px;line-height:1.9}
+.hero-art{width:100%;max-width:370px;justify-self:end;animation:floatIn .9s .12s var(--ease) both}
+.hero-art svg{width:100%;height:auto}
+.hero-copy>*{animation:riseIn .7s var(--ease) both}
+.hero-copy>*:nth-child(2){animation-delay:.06s}
+.hero-copy>*:nth-child(3){animation-delay:.14s}
+
+/* overview */
+.overview{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);
+  gap:34px;
+  padding:34px 36px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:28px;
+  box-shadow:0 26px 60px -46px color-mix(in srgb,var(--ink) 58%,transparent);
+  overflow:hidden;
+  animation:riseIn .7s .18s var(--ease) both;
+}
+.overview::before{content:"";position:absolute;right:-70px;top:-90px;width:230px;height:230px;border-radius:50%;border:1px solid color-mix(in srgb,var(--brand) 16%,transparent);pointer-events:none}
+.overview::after{content:"";position:absolute;right:-14px;top:-34px;width:120px;height:120px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--brand) 24%,transparent);pointer-events:none}
+.ring-block{display:flex;align-items:center;gap:28px;min-width:0;position:relative;z-index:1}
+.ring{position:relative;flex:0 0 auto;width:140px;height:140px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--surface-2);stroke-width:9}
+.ring-fill{fill:none;stroke:var(--brand);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .7s var(--ease)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring-center strong{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:30px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.ring-center span{margin-top:7px;color:var(--muted);font-size:11px;letter-spacing:.2em}
+.ring-copy{min-width:0}
+.ring-copy .kicker{color:var(--brand);font-size:12px;font-weight:600;letter-spacing:.18em;margin-bottom:8px}
+.ring-copy h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.28rem,1.8vw,1.62rem);line-height:1.45;margin-bottom:8px;overflow-wrap:anywhere}
+.ring-copy p{color:var(--muted);font-size:13px;line-height:1.7}
+.ov-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;align-content:center;min-width:0;position:relative;z-index:1}
+.stat{padding-left:16px;border-left:1px solid var(--line);min-width:0}
+.stat span{display:block;color:var(--muted);font-size:12px;letter-spacing:.08em}
+.stat strong{display:flex;align-items:baseline;gap:5px;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:2.35rem;line-height:1.22;font-variant-numeric:tabular-nums}
+.stat strong small{font-family:var(--sans);font-size:12px;font-weight:500;color:var(--muted)}
+.stat em{display:block;margin-top:2px;font-style:normal;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhythm{grid-column:1/-1;min-width:0;padding-top:14px;border-top:1px solid var(--line)}
+.rhythm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--muted);font-size:12px}
+.rhythm-head span:first-child{color:var(--ink);font-weight:600;letter-spacing:.06em}
+.rhythm-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end}
+.rcol{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.rtrack{display:flex;align-items:flex-end;width:100%;max-width:24px;height:42px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+.rtrack span{display:block;width:100%;min-height:3px;border-radius:7px;background:color-mix(in srgb,var(--brand) 55%,var(--surface));transition:height .5s var(--ease)}
+.rcol.is-today .rtrack{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,transparent)}
+.rcol.is-today .rtrack span{background:var(--brand)}
+.rcol.is-future{opacity:.4}
+.rlabel{font-size:10.5px;color:var(--muted);line-height:1.2}
+.rcol.is-today .rlabel{color:var(--brand);font-weight:700}
+
+/* garden list */
+.garden{padding:46px 0 72px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin-bottom:18px}
+.sec-head h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.7rem,2.6vw,2.1rem);line-height:1.3;margin-top:8px}
+.sec-note{color:var(--muted);font-size:13px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;transition:transform .2s var(--ease),background-color .2s,filter .2s,color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--brand);color:var(--brand-ink);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--brand) 75%,transparent)}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-ink{background:var(--ink);color:var(--bg)}
+.btn-ink:hover{filter:brightness(1.15)}
+.btn-sm{padding:8px 15px;font-size:13px}
+.icon-btn{display:inline-grid;place-items:center;flex:0 0 auto;width:38px;height:38px;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--muted);transition:background-color .2s,color .2s,transform .2s var(--ease)}
+.icon-btn:hover{background:var(--surface-2);color:var(--ink);transform:translateY(-1px)}
+.habit-list{display:grid;gap:12px}
+.habit{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 38px;
+  align-items:center;
+  gap:18px;
+  padding:17px 16px 17px 20px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:20px;
+  animation:riseIn .5s var(--ease) both;
+  animation-delay:calc(var(--i,0) * 55ms);
+  transition:border-color .25s,box-shadow .25s,transform .25s var(--ease)
+}
+@media (hover:hover){
+  .habit:hover{border-color:color-mix(in srgb,var(--brand) 34%,var(--line));box-shadow:0 18px 40px -32px color-mix(in srgb,var(--ink) 60%,transparent);transform:translateY(-2px)}
+}
+.h-main{display:flex;align-items:center;gap:14px;min-width:0}
+.h-icon{display:grid;place-items:center;flex:0 0 auto;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,var(--brand) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 14%,var(--line));font-size:25px;line-height:1}
+.h-info{min-width:0}
+.h-info h3{font-family:var(--serif);font-weight:700;font-size:1.17rem;line-height:1.4;letter-spacing:.01em;overflow-wrap:anywhere}
+.h-streak{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.h-streak strong{color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.h-streak .streak-ic{color:var(--brand);flex:0 0 auto}
+.h-total{margin-left:2px;opacity:.75}
+.h-days{display:grid;grid-template-columns:repeat(7,36px);gap:6px;padding:4px}
+.day-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.dow{font-size:10.5px;line-height:1.2;color:var(--muted);letter-spacing:.04em}
+.day-col.is-today .dow{color:var(--accent);font-weight:700}
+.day{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .2s,transform .2s var(--ease),box-shadow .2s}
+.day:hover{border-color:var(--brand);transform:translateY(-1px)}
+.day.is-done{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.day-col.is-today .day{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.day-col.is-today .day.is-done{background:var(--brand);color:var(--brand-ink)}
+.h-del{width:36px;height:36px}
+.h-del:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px 56px;background:var(--surface);border:1px dashed color-mix(in srgb,var(--brand) 34%,var(--line));border-radius:24px}
+.empty svg{width:120px;height:auto;margin-bottom:16px}
+.empty h3{font-family:var(--serif);font-size:1.45rem;font-weight:700;line-height:1.5;margin-bottom:8px}
+.empty p{color:var(--muted);font-size:13.5px;margin-bottom:22px}
+
+/* footer */
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:24px 0 34px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.foot-brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:15px;color:var(--ink)}
+.foot-brand i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px}
+.foot a:hover{border-bottom-color:var(--ink)}
+
+/* overlay + modal */
+.overlay{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;background:rgba(12,20,15,.5);background:color-mix(in srgb,var(--ink) 48%,transparent);animation:fadeIn .2s ease both}
+.overlay[hidden]{display:none}
+.modal{width:min(100%,484px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 36px 90px -28px rgba(0,0,0,.5);animation:popIn .28s var(--ease) both}
+.modal-sm{width:min(100%,420px);text-align:center;padding:32px 28px 28px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}
+.modal-kicker{color:var(--brand);font-size:11.5px;font-weight:600;letter-spacing:.18em;margin-bottom:6px}
+.modal h2{font-family:var(--serif);font-weight:700;font-size:1.55rem;line-height:1.4;overflow-wrap:anywhere}
+.modal-close{margin:-6px -6px 0 0}
+.field{margin-bottom:18px;min-width:0;padding:0;border:0}
+.field>label,.field>legend{display:block;margin-bottom:8px;padding:0;font-size:13px;font-weight:600;letter-spacing:.03em}
+.field input[type="text"]{display:block;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:16px;line-height:1.5;transition:border-color .2s,box-shadow .2s}
+.field input[type="text"]::placeholder{color:var(--muted);opacity:.72}
+.field input[type="text"]:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+.field input[aria-invalid="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.field-hint{margin-top:6px;color:var(--muted);font-size:12px}
+.field-err{display:flex;align-items:flex-start;gap:7px;margin-top:9px;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--ink);font-size:12.5px;line-height:1.5}
+.field-err::before{content:"!";display:inline-grid;place-items:center;flex:0 0 auto;width:16px;height:16px;margin-top:1px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700}
+.icon-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;justify-items:center}
+.icon-opt{position:relative;display:block;width:100%;cursor:pointer}
+.icon-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.icon-face{display:grid;place-items:center;width:100%;max-width:52px;aspect-ratio:1;margin-inline:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:22px;line-height:1;transition:border-color .2s,background-color .2s,transform .2s var(--ease),box-shadow .2s}
+.icon-opt:hover .icon-face{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));transform:translateY(-1px)}
+.icon-opt input:checked+.icon-face{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--brand)}
+.icon-opt input:focus-visible+.icon-face{outline:2px solid var(--ink);outline-offset:3px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.modal-sm .modal-actions{justify-content:center}
+.confirm-badge{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent)}
+.modal-sm p{color:var(--muted);font-size:13.5px;line-height:1.8;margin-top:8px;overflow-wrap:anywhere}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;z-index:200;max-width:calc(100vw - 32px);padding:10px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.5;text-align:center;box-shadow:0 16px 40px -16px rgba(0,0,0,.55);opacity:0;pointer-events:none;transform:translate(-50%,14px);transition:opacity .25s,transform .25s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes floatIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+@media (max-width:900px){
+  .wrap{width:min(100% - 44px,1120px)}
+  .hero{grid-template-columns:minmax(0,1fr) 210px;gap:22px;padding:30px 0 40px}
+  .overview{grid-template-columns:1fr;gap:26px;padding:28px 28px}
+  .ov-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+  .overview::before,.overview::after{display:none}
+}
+@media (max-width:720px){
+  .habit{grid-template-columns:minmax(0,1fr) 38px;grid-template-areas:"main del" "days days";gap:12px 8px;padding:16px 12px 14px 14px}
+  .h-main{grid-area:main;padding-left:2px}
+  .h-days{grid-area:days;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:2px 0 4px}
+  .h-del{grid-area:del;width:36px;height:36px}
+  .day{width:35px;height:35px}
+  .garden{padding:36px 0 58px}
+}
+@media (max-width:640px){
+  body{font-size:14.5px}
+  .wrap{width:calc(100% - 36px)}
+  .top{padding:20px 0 4px}
+  .brand-name{font-size:19px}
+  .brand-mark{width:33px;height:33px}
+  .today-chip{padding:6px 11px;font-size:11.5px;gap:6px}
+  .hero{grid-template-columns:1fr;padding:22px 0 30px;gap:0}
+  .hero-art{display:none}
+  .hero h1{font-size:clamp(2.35rem,10.4vw,3.3rem);margin:14px 0 16px;line-height:1.2}
+  .lede{font-size:14px;line-height:1.85}
+  .overview{padding:22px 18px;border-radius:24px;gap:22px}
+  .ring-block{flex-direction:column;text-align:center;gap:14px}
+  .ring{width:118px;height:118px}
+  .ring-center strong{font-size:26px}
+  .ring-copy h2{font-size:1.28rem;margin-bottom:6px}
+  .ov-side{gap:14px 12px}
+  .stat{padding-left:12px}
+  .stat strong{font-size:2rem}
+  .stat em{font-size:11.5px}
+  .sec-head{align-items:center}
+  .sec-head h2{font-size:1.65rem;margin-top:6px}
+  .sec-note{font-size:12px}
+  .btn-sm{padding:9px 14px;font-size:13px}
+  .garden{padding:30px 0 48px}
+  .foot{padding:20px 0 28px}
+  .modal{padding:22px 18px;border-radius:20px}
+  .modal-close{margin:-4px -4px 0 0}
+  .modal-actions{gap:8px}
+  .modal-actions .btn{padding:11px 18px}
+  .empty{padding:40px 18px 44px}
+}
+@media (max-width:380px){
+  .today-chip .today-dot-text{display:none}
+  .h-icon{width:46px;height:46px;font-size:22px;border-radius:14px}
+  .h-info h3{font-size:1.08rem}
+  .h-streak{font-size:11.5px;gap:3px}
+  .h-streak strong{font-size:14px}
+  .day{width:33px;height:33px;font-size:12px}
+  .stat strong{font-size:1.85rem}
+  .ring-block{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+{{THEME_CSS}}
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到主要内容</a>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-7 5-12 14-13 0 9-5 14-12 14Z"/><path d="M5 19c3-5 6-7 10-9"/></svg>
+      </span>
+      <span class="brand-name">{{APP_NAME}}</span>
+    </div>
+    <div class="today-chip"><i aria-hidden="true"></i><span id="todayLabel">今天</span></div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">每日照料 · 慢慢生长</p>
+        <h1 id="heroTitle"><span id="greeting">你好</span>，<br>把日子过成<em>一座花园</em>。</h1>
+        <p class="lede">每一次微小的坚持，都在悄悄扎根。今天，也为自己留一点生长的空间。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 340 300" fill="none">
+          <circle cx="206" cy="140" r="112" fill="var(--surface-2)" opacity=".62"/>
+          <circle cx="206" cy="140" r="112" stroke="var(--line)" stroke-width="1.4"/>
+          <circle cx="206" cy="140" r="86" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 9" opacity=".9"/>
+          <circle cx="96" cy="74" r="30" fill="var(--accent)" opacity=".92"/>
+          <circle cx="96" cy="74" r="40" stroke="var(--accent)" stroke-width="1" opacity=".35"/>
+          <path d="M170 292c-3-48 1-96 22-136" stroke="var(--brand)" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M192 188c-34-7-62-3-82-30 42-13 74 1 82 30Z" fill="var(--brand)" opacity=".82"/>
+          <path d="M196 162c30-40 68-55 100-54-9 44-48 70-100 54Z" fill="var(--brand)"/>
+          <path d="M187 228c-35-8-56-3-72-22 33-13 58-1 72 22Z" fill="var(--brand)" opacity=".5"/>
+          <path d="M276 112c-20 9-38 24-52 41M164 167c20 2 38 8 54 17M154 213c15 1 28 5 39 11" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+          <circle cx="292" cy="244" r="7" fill="var(--accent)"/>
+          <circle cx="72" cy="228" r="4" fill="var(--brand)" opacity=".45"/>
+          <circle cx="312" cy="186" r="3" fill="var(--brand)" opacity=".4"/>
+          <path d="M60 150c8-6 16-6 24 0" stroke="var(--muted)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="overview" aria-labelledby="overviewTitle">
+      <div class="ring-block">
+        <div class="ring">
+          <svg viewBox="0 0 128 128" aria-hidden="true">
+            <circle class="ring-track" cx="64" cy="64" r="52"></circle>
+            <circle class="ring-fill" id="ringFill" cx="64" cy="64" r="52"></circle>
+          </svg>
+          <div class="ring-center"><strong id="ringCount">0</strong><span>今日进度</span></div>
+        </div>
+        <div class="ring-copy">
+          <p class="kicker" id="overviewTitle">今天的照料</p>
+          <h2 id="progressTitle">新的一天，从一件小事开始</h2>
+          <p id="progressSub">慢慢来，也是在前进。</p>
+        </div>
+      </div>
+      <div class="ov-side">
+        <div class="stat">
+          <span>最长连续</span>
+          <strong><b id="longest" style="font:inherit">0</b><small>天</small></strong>
+          <em id="longestMeta">从今天开始积累</em>
+        </div>
+        <div class="stat">
+          <span>本周完成</span>
+          <strong><b id="weekTotal" style="font:inherit">0</b><small>次</small></strong>
+          <em id="weekMeta">周一至今天</em>
+        </div>
+        <div class="rhythm">
+          <div class="rhythm-head"><span>本周节奏</span><span id="rhythmPct">—</span></div>
+          <div class="rhythm-bars" id="rhythmBars" role="img" aria-label="本周节奏"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="garden" aria-labelledby="gardenTitle">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">每日小事</p>
+          <h2 id="gardenTitle">我的习惯</h2>
+          <p class="sec-note" id="gardenNote">最近七天，点一下圆圈就能打卡或补记。</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="openAdd">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          种下新习惯
+        </button>
+      </div>
+
+      <div class="habit-list" id="habitList"></div>
+
+      <div class="empty" id="emptyState" hidden>
+        <svg viewBox="0 0 140 120" fill="none" aria-hidden="true">
+          <ellipse cx="70" cy="106" rx="44" ry="6" fill="var(--surface-2)"/>
+          <path d="M70 104V62" stroke="var(--brand)" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M70 74c-19-3-30-10-35-26 19-2 32 8 35 26Z" fill="var(--brand)" opacity=".82"/>
+          <path d="M70 62c14-20 31-27 48-25-3 20-21 32-48 25Z" fill="var(--brand)"/>
+          <circle cx="109" cy="28" r="8" fill="var(--accent)"/>
+          <circle cx="30" cy="38" r="3" fill="var(--accent)" opacity=".7"/>
+        </svg>
+        <h3>花园还空着，正好种下第一个习惯。</h3>
+        <p>不用很大，从每天五分钟开始就好。</p>
+        <button type="button" class="btn btn-primary" id="emptyAdd">种下第一个习惯</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="foot-brand"><i aria-hidden="true"></i>{{APP_NAME}}</span>
+    <span>每一次打卡，都是给未来自己的一小份礼物。</span>
+    <a href="#top">回到顶部 ↑</a>
+  </footer>
+</div>
+
+<!-- 添加习惯弹层 -->
+<div class="overlay" id="habitOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="modal-head">
+      <div>
+        <p class="modal-kicker">新的开始</p>
+        <h2 id="addTitle">种下一个新习惯</h2>
+      </div>
+      <button type="button" class="icon-btn modal-close" id="closeAdd" aria-label="关闭弹层">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <form id="habitForm" novalidate>
+      <div class="field">
+        <label for="habitName">习惯名称</label>
+        <input type="text" id="habitName" name="name" maxlength="16" placeholder="例如：睡前读十页书" autocomplete="off" aria-describedby="habitError" data-autofocus>
+        <p class="field-hint">短一点更容易记住，最多 16 个字。</p>
+        <p class="field-err" id="habitError" role="alert" hidden></p>
+      </div>
+      <fieldset class="field">
+        <legend>选一个图标</legend>
+        <div class="icon-grid" id="iconGrid"></div>
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelAdd">先不种了</button>
+        <button type="submit" class="btn btn-primary">种下它</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 删除确认 -->
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <span class="confirm-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>
+    </span>
+    <h2 id="confirmTitle">要把这个习惯移出花园吗？</h2>
+    <p id="confirmDesc">它的打卡记录也会一起消失。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="confirmCancel" data-autofocus>留着它</button>
+      <button type="button" class="btn btn-ink" id="confirmDelete">移出花园</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "forma:habit:v1";
+  var WEEK = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+  var WEEK_SHORT = ["日","一","二","三","四","五","六"];
+  var ICONS = [
+    {e:"🌿", n:"植物"}, {e:"💧", n:"喝水"}, {e:"📖", n:"阅读"}, {e:"🧘", n:"冥想"}, {e:"🚶", n:"散步"},
+    {e:"🎨", n:"绘画"}, {e:"✍️", n:"书写"}, {e:"🥗", n:"饮食"}, {e:"🌙", n:"睡眠"}, {e:"🎧", n:"音乐"}
+  ];
+  var MAX_HABITS = 12;
+  var CIRC = 2 * Math.PI * 52;
+  var TRASH_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
+  var LEAF_SVG = '<svg class="streak-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5C2.5 8 6 4.5 13.5 3.5 13 10.5 8.5 14 2.5 13.5Z"/><path d="M2.5 13.5C5 9.8 7.5 7.6 10.5 6"/></svg>';
+
+  var $ = function(sel, ctx){ return (ctx || document).querySelector(sel); };
+  var pad = function(n){ return String(n).padStart(2, "0"); };
+  var keyOf = function(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+  var startOfDay = function(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var addDays = function(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+  var today = function(){ return startOfDay(new Date()); };
+  var esc = function(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  };
+  var uid = function(){ return "h-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); };
+  function parseKey(k){
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || "");
+    if(!p) return null;
+    var d = new Date(+p[1], +p[2] - 1, +p[3]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function dayNumber(k){
+    var p = k.split("-").map(Number);
+    return Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+  }
+
+  /* ---------- 数据 ---------- */
+  function defaultState(){
+    var t = today();
+    var seeds = [
+      {name:"晨起一杯水", icon:"💧", offsets:[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,19,21]},
+      {name:"睡前读十页书", icon:"📖", offsets:[0,1,2,4,5,6,8,9,12,13,14,15,17,20]},
+      {name:"傍晚走一走", icon:"🚶", offsets:[1,2,3,5,6,8,9,11,12,13,15,19,22]},
+      {name:"十分钟冥想", icon:"🧘", offsets:[0,2,3,4,7,8,10,11,14,16,18,21]}
+    ];
+    var habits = seeds.map(function(s, i){
+      var done = {};
+      s.offsets.forEach(function(o){ done[keyOf(addDays(t, -o))] = true; });
+      return {id:"seed-" + i, name:s.name, icon:s.icon, done:done, createdAt:Date.now() - (seeds.length - i) * 86400000};
+    });
+    return {habits:habits};
+  }
+  function sanitizeHabits(arr){
+    var out = [];
+    var seen = {};
+    arr.forEach(function(h, i){
+      if(!h || typeof h.name !== "string" || typeof h.icon !== "string") return;
+      var name = h.name.trim().slice(0, 16);
+      if(!name) return;
+      var done = {};
+      if(h.done && typeof h.done === "object"){
+        Object.keys(h.done).forEach(function(k){
+          if(h.done[k] === true && parseKey(k)) done[k] = true;
+        });
+      }
+      var id = (typeof h.id === "string" && h.id && !seen[h.id]) ? h.id : uid() + "-" + i;
+      seen[id] = true;
+      out.push({
+        id:id, name:name, icon:h.icon.slice(0, 8), done:done,
+        createdAt: typeof h.createdAt === "number" ? h.createdAt : Date.now()
+      });
+    });
+    return out.slice(0, 80);
+  }
+  function loadState(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ raw = null; }
+    if(raw){
+      try{
+        var parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.habits)) return {habits:sanitizeHabits(parsed.habits)};
+      }catch(e){ /* 损坏的数据回退到默认值 */ }
+    }
+    return defaultState();
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ /* 存储不可用时保持内存状态 */ }
+  }
+  var state = loadState();
+  var pendingDelete = null;
+  var lastFocus = null;
+  var activeOverlay = null;
+  var toastTimer = null;
+
+  /* ---------- 计算 ---------- */
+  function statsFor(h){
+    var nums = [];
+    Object.keys(h.done).forEach(function(k){
+      if(h.done[k] && parseKey(k)) nums.push(dayNumber(k));
+    });
+    nums = Array.from(new Set(nums)).sort(function(a,b){ return a - b; });
+    var set = {};
+    nums.forEach(function(n){ set[n] = true; });
+    var longest = 0, run = 0, prev = null;
+    nums.forEach(function(n){
+      run = (prev !== null && n === prev + 1) ? run + 1 : 1;
+      if(run > longest) longest = run;
+      prev = n;
+    });
+    var cur = dayNumber(keyOf(today()));
+    if(!set[cur]) cur -= 1;
+    var current = 0;
+    while(set[cur]){ current += 1; cur -= 1; }
+    return {current:current, longest:longest, total:nums.length};
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderToday(){
+    var t = today();
+    $("#todayLabel").textContent = (t.getMonth() + 1) + "月" + t.getDate() + "日 · " + WEEK[t.getDay()];
+    var hour = new Date().getHours();
+    var g = hour < 5 ? "夜深了" : hour < 9 ? "早上好" : hour < 12 ? "上午好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
+    $("#greeting").textContent = g;
+  }
+
+  function renderOverview(){
+    var t = today(), tk = keyOf(t);
+    var total = state.habits.length;
+    var doneToday = state.habits.filter(function(h){ return h.done[tk] === true; }).length;
+    $("#ringCount").textContent = total ? doneToday + "/" + total : "0";
+    $("#ringFill").style.strokeDasharray = String(CIRC);
+    $("#ringFill").style.strokeDashoffset = String(CIRC * (1 - (total ? doneToday / total : 0)));
+
+    var best = {longest:0, name:""};
+    state.habits.forEach(function(h){
+      var s = statsFor(h);
+      if(s.longest > best.longest) best = {longest:s.longest, name:h.name};
+    });
+    $("#longest").textContent = String(best.longest);
+    $("#longestMeta").textContent = best.longest > 0 ? "来自「" + best.name + "」" : "从今天开始积累";
+
+    var todayIdx = (t.getDay() + 6) % 7;
+    var monday = addDays(t, -todayIdx);
+    var weekTotal = 0, bars = "";
+    var weekdayLong = ["周一","周二","周三","周四","周五","周六","周日"];
+    for(var i = 0; i < 7; i++){
+      var d = addDays(monday, i), k = keyOf(d);
+      var cnt = 0;
+      state.habits.forEach(function(h){ if(h.done[k] === true) cnt += 1; });
+      if(i <= todayIdx) weekTotal += cnt;
+      var ratio = total ? cnt / total : 0;
+      var label = i === todayIdx ? "今" : WEEK_SHORT[(i + 1) % 7];
+      var title = weekdayLong[i] + " · 完成 " + cnt + " 项";
+      bars += '<div class="rcol' + (i === todayIdx ? " is-today" : "") + (i > todayIdx ? " is-future" : "") + '" title="' + esc(title) + '">' +
+              '<div class="rtrack"><span style="height:' + Math.round(ratio * 100) + '%"></span></div>' +
+              '<span class="rlabel" aria-hidden="true">' + label + '</span></div>';
+    }
+    $("#weekTotal").textContent = String(weekTotal);
+    $("#weekMeta").textContent = "周一至今 · " + (total * (todayIdx + 1)) + " 次机会";
+    $("#rhythmBars").innerHTML = bars;
+    var rate = total ? Math.round(weekTotal / (total * (todayIdx + 1)) * 100) : 0;
+    $("#rhythmPct").textContent = total ? "完成 " + rate + "%" : "—";
+    $("#rhythmBars").setAttribute("aria-label", "本周节奏：从周一到今天，共完成 " + weekTotal + " 次打卡");
+
+    var title, sub;
+    if(!total){ title = "花园在等第一粒种子"; sub = "种下一个习惯，让今天有一点不同。"; }
+    else if(doneToday === total){ title = "今天的照料，都完成了"; sub = "给自己一点掌声，明天见。"; }
+    else if(doneToday === 0){ title = "新的一天，从一件小事开始"; sub = "慢慢来，也是在前进。"; }
+    else { title = "已完成 " + doneToday + " 项，还有 " + (total - doneToday) + " 项待照料"; sub = "今天已完成 " + Math.round(doneToday / total * 100) + "%，慢慢来就好。"; }
+    $("#progressTitle").textContent = title;
+    $("#progressSub").textContent = sub;
+  }
+
+  function renderHabits(){
+    var list = $("#habitList"), empty = $("#emptyState"), t = today(), tk = keyOf(t);
+    var has = state.habits.length > 0;
+    list.hidden = !has;
+    empty.hidden = has;
+    $("#gardenNote").textContent = has
+      ? "最近七天，点一下圆圈就能打卡或补记。"
+      : "还没有习惯也没关系，随时可以开始。";
+    if(!has){ list.innerHTML = ""; return; }
+
+    var days = [];
+    for(var i = 6; i >= 0; i--) days.push(addDays(t, -i));
+    var html = state.habits.map(function(h, idx){
+      var st = statsFor(h);
+      var cells = days.map(function(d){
+        var k = keyOf(d), done = h.done[k] === true, isToday = k === tk;
+        var label = WEEK[d.getDay()] + " " + (d.getMonth() + 1) + "月" + d.getDate() + "日，" + h.name + "，" + (done ? "已完成，点击取消" : "未完成，点击打卡");
+        return '<div class="day-col' + (isToday ? " is-today" : "") + '">' +
+          '<span class="dow" aria-hidden="true">' + (isToday ? "今" : WEEK_SHORT[d.getDay()]) + '</span>' +
+          '<button type="button" class="day' + (done ? " is-done" : "") + '" data-action="toggle" data-id="' + esc(h.id) + '" data-date="' + k + '" aria-pressed="' + done + '" aria-label="' + esc(label) + '"><span aria-hidden="true">' + d.getDate() + '</span></button>' +
+        '</div>';
+      }).join("");
+      var streak = st.current > 0
+        ? LEAF_SVG + '连续 <strong>' + st.current + '</strong> 天<span class="h-total">· 累计 ' + st.total + ' 次</span>'
+        : '今天开始，也算数<span class="h-total">· 累计 ' + st.total + ' 次</span>';
+      return '<article class="habit" style="--i:' + idx + '">' +
+        '<div class="h-main">' +
+          '<div class="h-icon" aria-hidden="true">' + esc(h.icon) + '</div>' +
+          '<div class="h-info"><h3>' + esc(h.name) + '</h3><p class="h-streak">' + streak + '</p></div>' +
+        '</div>' +
+        '<div class="h-days" role="group" aria-label="' + esc(h.name) + ' 最近七天的打卡">' + cells + '</div>' +
+        '<button type="button" class="icon-btn h-del" data-action="delete" data-id="' + esc(h.id) + '" aria-label="删除习惯：' + esc(h.name) + '">' + TRASH_SVG + '</button>' +
+      '</article>';
+    }).join("");
+    list.innerHTML = html;
+  }
+
+  function render(){
+    renderOverview();
+    renderHabits();
+  }
+
+  /* ---------- 弹层 ---------- */
+  function focusables(root){
+    return Array.prototype.slice.call(root.querySelectorAll('button:not([disabled]),[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(function(el){ return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0; });
+  }
+  function onDialogKey(e){
+    if(!activeOverlay) return;
+    if(e.key === "Escape"){ e.preventDefault(); closeDialog(); return; }
+    if(e.key === "Tab"){
+      var f = focusables(activeOverlay);
+      if(!f.length){ e.preventDefault(); return; }
+      var first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && (document.activeElement === first || !activeOverlay.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && (document.activeElement === last || !activeOverlay.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+    }
+  }
+  function openDialog(overlay, opener){
+    if(activeOverlay) closeDialog(false);
+    lastFocus = opener || document.activeElement;
+    activeOverlay = overlay;
+    overlay.hidden = false;
+    document.documentElement.classList.add("is-locked");
+    document.addEventListener("keydown", onDialogKey);
+    var target = overlay.querySelector("[data-autofocus]") || focusables(overlay)[0] || overlay;
+    try{ target.focus({preventScroll:false}); }catch(e){ target.focus(); }
+  }
+  function closeDialog(restore){
+    if(!activeOverlay) return;
+    var ov = activeOverlay;
+    activeOverlay = null;
+    ov.hidden = true;
+    document.documentElement.classList.remove("is-locked");
+    document.removeEventListener("keydown", onDialogKey);
+    if(restore !== false && lastFocus && document.contains(lastFocus) && lastFocus.offsetParent !== null){
+      try{ lastFocus.focus(); }catch(e){}
+    }
+    lastFocus = null;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".overlay"), function(ov){
+    var downOnOverlay = false;
+    ov.addEventListener("pointerdown", function(e){ downOnOverlay = e.target === ov; });
+    ov.addEventListener("click", function(e){
+      if(e.target === ov && downOnOverlay){ downOnOverlay = false; closeDialog(); }
+    });
+  });
+
+  function toast(msg){
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2800);
+  }
+
+  /* ---------- 打卡 / 删除 ---------- */
+  function dateLabel(k){
+    var d = parseKey(k);
+    if(!d) return "";
+    var t = today();
+    if(k === keyOf(t)) return "今天";
+    if(k === keyOf(addDays(t, -1))) return "昨天";
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+  function toggleDay(id, dateK){
+    var h = state.habits.find(function(x){ return x.id === id; });
+    if(!h) return;
+    var nowDone = false;
+    if(h.done[dateK] === true){ delete h.done[dateK]; nowDone = false; }
+    else { h.done[dateK] = true; nowDone = true; }
+    save();
+    render();
+    toast(nowDone ? h.icon + " " + h.name + " · " + dateLabel(dateK) + "已打卡" : "已取消「" + h.name + "」" + dateLabel(dateK) + "的打卡");
+    var again = Array.prototype.slice.call(document.querySelectorAll('#habitList button[data-action="toggle"]'))
+      .find(function(b){ return b.dataset.id === id && b.dataset.date === dateK; });
+    if(again) again.focus();
+  }
+  function askDelete(id, opener){
+    var h = state.habits.find(function(x){ return x.id === id; });
+    if(!h) return;
+    pendingDelete = id;
+    var st = statsFor(h);
+    $("#confirmTitle").textContent = "要把「" + h.name + "」移出花园吗？";
+    $("#confirmDesc").textContent = st.total > 0
+      ? "它已经陪你打卡 " + st.total + " 次，这些记录也会一起消失。"
+      : "这个习惯还没有打卡记录，移出后无法恢复。";
+    openDialog($("#confirmOverlay"), opener);
+  }
+  function doDelete(){
+    if(!pendingDelete) return;
+    var h = state.habits.find(function(x){ return x.id === pendingDelete; });
+    pendingDelete = null;
+    closeDialog(false);
+    if(h){
+      state.habits = state.habits.filter(function(x){ return x.id !== h.id; });
+      save();
+      render();
+      toast("已把「" + h.name + "」移出花园");
+    }
+    var firstDay = $("#habitList button[data-action='toggle']");
+    if(firstDay) firstDay.focus(); else $("#openAdd").focus();
+    lastFocus = null;
+  }
+
+  /* ---------- 添加习惯 ---------- */
+  function buildIconGrid(){
+    $("#iconGrid").innerHTML = ICONS.map(function(ic, i){
+      return '<label class="icon-opt" title="' + ic.n + '">' +
+        '<input type="radio" name="habitIcon" value="' + ic.e + '"' + (i === 0 ? " checked" : "") + '>' +
+        '<span class="icon-face" aria-hidden="true">' + ic.e + '</span>' +
+        '<span class="sr-only">' + ic.n + '</span>' +
+      '</label>';
+    }).join("");
+  }
+  function clearNameError(){
+    var err = $("#habitError"), input = $("#habitName");
+    err.hidden = true; err.textContent = "";
+    input.removeAttribute("aria-invalid");
+  }
+  function showNameError(msg){
+    var err = $("#habitError"), input = $("#habitName");
+    err.textContent = msg; err.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+  }
+  function openAdd(opener){
+    var form = $("#habitForm");
+    form.reset();
+    clearNameError();
+    var first = $('#iconGrid input[name="habitIcon"]');
+    if(first) first.checked = true;
+    openDialog($("#habitOverlay"), opener);
+  }
+  function focusAfterAdd(opener){
+    if(!opener || !document.contains(opener) || opener.offsetParent === null){
+      var open = $("#openAdd");
+      if(open) open.focus();
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  $("#openAdd").addEventListener("click", function(){ openAdd(this); });
+  $("#emptyAdd").addEventListener("click", function(){ openAdd(this); });
+  $("#closeAdd").addEventListener("click", function(){ closeDialog(); });
+  $("#cancelAdd").addEventListener("click", function(){ closeDialog(); });
+  $("#confirmCancel").addEventListener("click", function(){ pendingDelete = null; closeDialog(); });
+  $("#confirmDelete").addEventListener("click", doDelete);
+
+  $("#habitName").addEventListener("input", clearNameError);
+
+  $("#habitForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var opener = lastFocus;
+    var name = String($("#habitName").value || "").replace(/\s+/g, " ").trim();
+    var checked = $('#iconGrid input[name="habitIcon"]:checked');
+    var icon = checked ? checked.value : ICONS[0].e;
+    var err = "";
+    if(!name) err = "先给这个习惯起个名字吧。";
+    else if(Array.from(name).length > 16) err = "名字短一点，16 个字以内就好。";
+    else if(state.habits.some(function(h){ return h.name.toLowerCase() === name.toLowerCase(); })) err = "这个习惯已经在花园里了，换个名字试试。";
+    else if(state.habits.length >= MAX_HABITS) err = "花园已经很丰盛了，先照顾好现有的习惯吧。";
+    if(err){ showNameError(err); return; }
+
+    state.habits.unshift({id:uid(), name:name, icon:icon, done:{}, createdAt:Date.now()});
+    save();
+    closeDialog(false);
+    render();
+    toast("已种下「" + name + "」，从今天开始吧");
+    focusAfterAdd(opener);
+    lastFocus = null;
+  });
+
+  $("#habitList").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-action]") : null;
+    if(!btn || !$("#habitList").contains(btn)) return;
+    if(btn.dataset.action === "toggle") toggleDay(btn.dataset.id, btn.dataset.date);
+    else if(btn.dataset.action === "delete") askDelete(btn.dataset.id, btn);
+  });
+
+  /* ---------- 启动 ---------- */
+  buildIconGrid();
+  renderToday();
+  render();
+  setInterval(renderToday, 60000);
+})();
+</script>
+</body>
+</html>

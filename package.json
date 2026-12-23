@@ -1,0 +1,37 @@
+{
+  "name": "forma-ai-app-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Forma — turn a sentence into a working, persistent web app.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "check:templates": "node scripts/check-templates.mjs",
+    "check": "npm run typecheck && npm run check:templates",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:ai": "node scripts/ai-e2e.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.8",
+    "@fontsource/instrument-serif": "^5.2.6",
+    "better-sqlite3": "^13.2.0",
+    "lucide-react": "^1.95.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "playwright-core": "^1.58.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

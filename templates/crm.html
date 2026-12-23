@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#eef0eb">
+  <title>{{APP_NAME}} · 客户线索管理</title>
+  <style>
+    :root {
+      --bg: #eef0eb;
+      --surface: #fbfcfa;
+      --surface-2: #e5e9e3;
+      --ink: #1c2a26;
+      --muted: #68756f;
+      --line: #ccd6cf;
+      --brand: #1e5b4b;
+      --brand-ink: #f7fbf8;
+      --accent: #c9703d;
+      --accent-ink: #fff8f0;
+      --ok: #2d7b5b;
+      --warn: #aa6b1f;
+      --danger: #a54838;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+      --num: "Bahnschrift", "DIN Alternate", "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 15px; line-height: 1.65;
+      -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip;
+    }
+    body.modal-open { overflow: hidden; }
+    ::selection { background: var(--brand); color: var(--brand-ink); }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+    svg { display: block; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .container { width: min(100% - 48px, 1260px); margin-inline: auto; }
+    .sr-only {
+      position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+      overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin: 0;
+      color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.5; letter-spacing: .17em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 23px; height: 1px; background: currentColor; opacity: .65; flex: none; }
+
+    /* Header and buttons */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+      background: color-mix(in srgb, var(--bg) 89%, transparent);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; font-size: 18px; font-weight: 700; letter-spacing: .05em; }
+    .brand-mark { flex: none; width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; background: var(--brand); color: var(--brand-ink); }
+    .brand-mark .icon { width: 21px; height: 21px; }
+    .brand-name { max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 16px; flex: none; }
+    .header-date { color: var(--muted); font-size: 11px; line-height: 1.5; letter-spacing: .03em; white-space: nowrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px;
+      border: 1px solid transparent; border-radius: 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+      font-size: 12.5px; font-weight: 600; line-height: 1.2; letter-spacing: .02em;
+      transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease, filter .2s ease, box-shadow .2s ease;
+    }
+    .btn .icon { width: 15px; height: 15px; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); box-shadow: 0 8px 20px color-mix(in srgb, var(--brand) 23%, transparent); }
+    .btn-primary:hover { filter: brightness(.94); }
+    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--ink) 28%, var(--line)); }
+    .btn-ink { background: var(--ink); color: var(--bg); }
+    .btn-ink:hover { filter: brightness(1.1); }
+    .btn-sm { min-height: 36px; padding-inline: 13px; border-radius: 10px; font-size: 11.5px; }
+    .icon-btn {
+      flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line);
+      border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+    .icon-btn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--ink) 24%, var(--line)); transform: rotate(4deg); }
+    .icon-btn .icon { width: 16px; height: 16px; }
+
+    /* Page heading and overview */
+    .page-main { padding-top: clamp(26px, 3.4vw, 40px); padding-bottom: 34px; }
+    .page-head h1 { margin: 10px 0 7px; font-family: var(--serif); font-weight: 600; font-size: clamp(33px, 3.6vw, 46px); line-height: 1.22; letter-spacing: .025em; }
+    .page-sub { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+    .overview {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 22px; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 4%, transparent);
+    }
+    .metric { min-width: 0; padding: 18px 22px 17px; border-left: 1px solid color-mix(in srgb, var(--line) 72%, transparent); }
+    .metric:first-child { border-left: 0; }
+    .metric-featured { background: var(--ink); color: var(--bg); border-left: 0; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .metric-label { color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.5; letter-spacing: .06em; }
+    .metric-featured .metric-label { color: color-mix(in srgb, var(--bg) 67%, transparent); }
+    .metric-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+    .metric-icon .icon { width: 15px; height: 15px; }
+    .metric-featured .metric-icon { background: color-mix(in srgb, var(--bg) 13%, transparent); color: var(--bg); }
+    .metric-value { display: block; color: inherit; font-family: var(--num); font-size: clamp(25px, 2.55vw, 34px); font-weight: 600; line-height: 1.15; letter-spacing: -.005em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .metric-sub { margin: 8px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; letter-spacing: .015em; }
+    .metric-featured .metric-sub { color: color-mix(in srgb, var(--bg) 58%, transparent); }
+
+    /* Workspace toolbar */
+    .workspace { margin-top: 22px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 11px 20px; margin-bottom: 13px; }
+    .search-box { position: relative; flex: 1 1 290px; max-width: 430px; min-width: 0; }
+    .search-icon { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+    .search-input {
+      width: 100%; height: 42px; padding: 0 42px 0 38px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--ink); font-size: 12.5px; line-height: 1.5; -webkit-appearance: none; appearance: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .search-input::-webkit-search-cancel-button { display: none; }
+    .search-input::placeholder { color: var(--muted); opacity: .8; }
+    .search-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+    .search-clear {
+      position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; padding: 0;
+      display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+      transition: background .2s ease, color .2s ease;
+    }
+    .search-clear:hover { background: var(--surface-2); color: var(--ink); }
+    .search-clear .icon { width: 14px; height: 14px; }
+    .result-meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; letter-spacing: .03em; }
+    .board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 24px; margin-bottom: 11px; }
+    .board-head h2 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; letter-spacing: .04em; }
+    .board-hint { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; }
+    .board-hint .icon { width: 13px; height: 13px; }
+
+    /* Board and columns */
+    .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .column {
+      min-width: 0; padding: 11px 10px 10px; border-radius: 18px;
+      border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+      background: color-mix(in srgb, var(--surface-2) 36%, transparent);
+      transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .column.is-over { background: color-mix(in srgb, var(--brand) 8%, var(--surface)); border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent); }
+    .column-head { padding: 4px 6px 11px; }
+    .column-title-row { display: flex; align-items: center; gap: 8px; }
+    .stage-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .column[data-stage="contacted"] .stage-dot { background: var(--accent); }
+    .column[data-stage="proposal"] .stage-dot { background: var(--brand); }
+    .column[data-stage="won"] .stage-dot { background: var(--ok); }
+    .column h2 { flex: 1; margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; letter-spacing: .04em; }
+    .column-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface); color: var(--muted); font-family: var(--num); font-size: 10.5px; font-weight: 600; line-height: 1; }
+    .column-sum { display: flex; align-items: baseline; gap: 6px; margin: 7px 0 0 15px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .column-sum strong { color: var(--ink); font-family: var(--num); font-size: 12.5px; font-weight: 600; line-height: 1.4; letter-spacing: .01em; }
+    .column-body { display: flex; flex-direction: column; gap: 9px; min-height: 170px; padding: 1px 1px 2px; border-radius: 12px; transition: background .2s ease; }
+    .column-body.is-over { background: color-mix(in srgb, var(--brand) 5%, transparent); }
+    .column-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 168px; padding: 20px 12px;
+      border: 1px dashed color-mix(in srgb, var(--line) 85%, transparent); border-radius: 12px;
+      background: color-mix(in srgb, var(--surface) 38%, transparent); text-align: center;
+    }
+    .column-empty .icon { width: 28px; height: 28px; margin-bottom: 2px; color: var(--muted); opacity: .55; stroke-width: 1.4; }
+    .column-empty strong { color: var(--ink); font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+    .column-empty span { max-width: 178px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+
+    /* Lead card */
+    .lead-card {
+      position: relative; flex: none; min-width: 0; overflow: hidden;
+      background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 82%, transparent); border-radius: 14px;
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 4%, transparent);
+      transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+    }
+    .lead-card:hover { border-color: color-mix(in srgb, var(--brand) 38%, var(--line)); box-shadow: 0 10px 22px color-mix(in srgb, var(--ink) 8%, transparent); transform: translateY(-2px); }
+    .lead-card.is-dragging { opacity: .45; transform: rotate(1deg); box-shadow: 0 14px 28px color-mix(in srgb, var(--ink) 14%, transparent); }
+    .lead-open {
+      display: flex; flex-direction: column; width: 100%; padding: 13px 13px 8px; border: 0; border-radius: 13px 13px 0 0;
+      background: transparent; color: inherit; text-align: left; cursor: pointer;
+    }
+    .lead-open:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .lead-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .avatar {
+      flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+      color: #fff9f1; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0;
+    }
+    .avatar[data-tone="clay"] { background: #b75e41; }
+    .avatar[data-tone="ochre"] { background: #ad7a38; }
+    .avatar[data-tone="sage"] { background: #5c7e64; }
+    .avatar[data-tone="plum"] { background: #835a76; }
+    .avatar[data-tone="teal"] { background: #357c79; }
+    .avatar[data-tone="olive"] { background: #7c803f; }
+    .avatar[data-tone="rose"] { background: #a85d67; }
+    .avatar[data-tone="indigo"] { background: #536893; }
+    .avatar[data-tone="slate"] { background: #5b6978; }
+    .lead-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .lead-identity strong { color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.5; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lead-identity small { color: var(--muted); font-size: 10.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lead-amount { flex: none; color: var(--ink); font-family: var(--num); font-size: 13px; font-weight: 600; line-height: 1.4; letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .lead-note {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.75;
+    }
+    .lead-next { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 10px; padding: 8px 9px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 62%, transparent); }
+    .lead-next .next-icon { width: 14px; height: 14px; flex: none; color: var(--muted); }
+    .next-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .next-label { color: var(--muted); font-size: 9px; line-height: 1.4; letter-spacing: .08em; }
+    .next-step { color: var(--ink); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .next-date { flex: none; padding: 3px 6px; border-radius: 6px; background: var(--surface); color: var(--muted); font-family: var(--num); font-size: 10px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+    .next-date.is-overdue { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger); }
+    .next-date.is-today { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
+    .next-date.is-soon { background: color-mix(in srgb, var(--brand) 10%, var(--surface)); color: var(--brand); }
+    .lead-next.is-empty .next-step { color: var(--muted); font-weight: 500; }
+    .lead-card[data-stage="won"] .lead-next { background: color-mix(in srgb, var(--ok) 7%, var(--surface-2)); }
+    .lead-card[data-stage="won"] .next-date { background: transparent; }
+    .lead-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px 10px 13px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+    .drag-grip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--muted); font-size: 9.5px; line-height: 1.5; letter-spacing: .01em; cursor: grab; white-space: nowrap; }
+    .drag-grip .icon { width: 13px; height: 13px; opacity: .62; }
+    .lead-card:active .drag-grip { cursor: grabbing; }
+    .advance-btn {
+      flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 27px; padding: 0 8px 0 10px;
+      border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: 8px;
+      background: color-mix(in srgb, var(--brand) 7%, var(--surface)); color: var(--brand); cursor: pointer;
+      font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: .03em;
+      transition: background .2s ease, color .2s ease, border-color .2s ease;
+    }
+    .advance-btn .icon { width: 12px; height: 12px; }
+    .advance-btn:hover { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+    .won-mark { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-size: 10px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+    .won-mark .icon { width: 13px; height: 13px; }
+
+    .search-empty {
+      display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 2px; padding: 52px 22px;
+      border: 1px dashed var(--line); border-radius: 18px; background: color-mix(in srgb, var(--surface) 55%, transparent); text-align: center;
+    }
+    .search-empty > .icon { width: 34px; height: 34px; margin-bottom: 2px; color: var(--muted); stroke-width: 1.5; }
+    .search-empty h3 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.4; }
+    .search-empty p { margin: 0 0 9px; color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+
+    .app-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 18px 0 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; line-height: 1.6; letter-spacing: .03em; }
+
+    /* Modal */
+    .modal-layer { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px 16px; overflow-y: auto; }
+    .modal-scrim {
+      position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 52%, transparent);
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    }
+    .modal-card {
+      position: relative; z-index: 1; width: min(100%, 640px); max-height: calc(100dvh - 44px); overflow-y: auto; overscroll-behavior: contain;
+      background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 22px;
+      box-shadow: 0 28px 80px color-mix(in srgb, var(--ink) 30%, transparent);
+      animation: modalIn .24s cubic-bezier(.22, .8, .24, 1) both; outline: none;
+    }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 21px 24px 15px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+    .modal-head h2 { margin: 5px 0 5px; font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.35; letter-spacing: .02em; }
+    .modal-sub { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .lead-form { padding: 18px 24px 22px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .form-field { min-width: 0; }
+    .form-field-full { grid-column: 1 / -1; }
+    .form-field label, .label-row label { display: block; margin: 0 0 7px; color: var(--ink); font-size: 11.5px; font-weight: 600; line-height: 1.5; letter-spacing: .02em; }
+    .req { color: var(--brand); margin-left: 1px; }
+    .optional { margin-left: 3px; color: var(--muted); font-size: 10px; font-weight: 400; }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--ink);
+      padding: 0 12px; font-size: 12.5px; line-height: 1.5; transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .form-field input, .form-field select { height: 42px; }
+    .form-field select { padding-right: 32px; cursor: pointer; }
+    .form-field textarea { display: block; min-height: 88px; padding: 9px 12px; resize: vertical; }
+    .form-field input::placeholder, .form-field textarea::placeholder { color: var(--muted); opacity: .76; }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+    .form-field input[aria-invalid="true"], .form-field select[aria-invalid="true"], .form-field textarea[aria-invalid="true"] { border-color: var(--danger); }
+    .amount-wrap { position: relative; }
+    .amount-wrap > span { position: absolute; left: 12px; top: 50%; color: var(--muted); font-family: var(--num); font-size: 13px; line-height: 1; transform: translateY(-50%); pointer-events: none; }
+    .amount-wrap input { padding-left: 28px; font-family: var(--num); font-size: 13px; }
+    .field-error { margin: 5px 0 0; color: var(--danger); font-size: 10.5px; line-height: 1.5; }
+    .label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+    .label-row label { margin: 0; }
+    .char-count { color: var(--muted); font-family: var(--num); font-size: 10px; line-height: 1.5; }
+    .form-error { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); font-size: 11px; line-height: 1.6; }
+    .modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 18px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+    .modal-actions .btn-ghost { margin-left: auto; }
+    .modal-delete { display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--danger); font-size: 11.5px; font-weight: 600; line-height: 1.5; cursor: pointer; transition: background .2s ease; }
+    .modal-delete:hover { background: color-mix(in srgb, var(--danger) 9%, transparent); }
+    .modal-delete .icon { width: 14px; height: 14px; }
+    .delete-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 18px; padding: 13px 14px; border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+    .delete-confirm p { flex: 1 1 220px; margin: 0; color: var(--ink); font-size: 11.5px; line-height: 1.7; }
+    .delete-confirm strong { color: var(--danger); font-weight: 600; }
+    .delete-confirm-actions { flex: none; display: flex; gap: 7px; }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--danger); color: var(--surface); font-size: 11.5px; font-weight: 700; line-height: 1.2; cursor: pointer; transition: filter .2s ease; }
+    .btn-danger:hover { filter: brightness(.92); }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; z-index: 200; max-width: min(460px, calc(100vw - 32px));
+      padding: 10px 17px 10px 14px; border: 1px solid color-mix(in srgb, var(--bg) 13%, transparent); border-radius: 999px;
+      background: var(--ink); color: var(--bg); box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 24%, transparent);
+      font-size: 12px; font-weight: 500; line-height: 1.6; letter-spacing: .02em; text-align: center;
+      opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .24s ease, transform .24s ease;
+    }
+    .toast::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--brand); vertical-align: 1px; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    @media (max-width: 1120px) {
+      .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .column-body { min-height: 110px; }
+    }
+    @media (max-width: 900px) {
+      .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric { border-left: 1px solid color-mix(in srgb, var(--line) 72%, transparent); }
+      .metric:nth-child(odd) { border-left: 0; }
+      .metric:nth-child(n+3) { border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent); }
+      .metric-value { font-size: 28px; }
+    }
+    @media (max-width: 700px) {
+      .container { width: min(100% - 36px, 1260px); }
+      .header-inner { gap: 10px; padding: 11px 0; }
+      .brand { gap: 8px; font-size: 16px; }
+      .brand-mark { width: 33px; height: 33px; border-radius: 10px; }
+      .brand-mark .icon { width: 19px; height: 19px; }
+      .brand-name { max-width: 37vw; }
+      .header-date { display: none; }
+      .header-actions { gap: 8px; }
+      .header-actions .btn { min-height: 37px; padding: 0 11px; gap: 5px; font-size: 11.5px; border-radius: 11px; }
+      .header-actions .btn .icon { width: 13px; height: 13px; }
+      .page-main { padding-top: 23px; }
+      .page-head h1 { margin-top: 8px; font-size: 33px; }
+      .page-sub { font-size: 11.5px; }
+      .overview { margin-top: 17px; border-radius: 17px; }
+      .metric { padding: 14px 14px 13px; }
+      .metric-top { margin-bottom: 7px; }
+      .metric-label { font-size: 10.5px; }
+      .metric-icon { width: 25px; height: 25px; border-radius: 8px; }
+      .metric-icon .icon { width: 13px; height: 13px; }
+      .metric-value { font-size: 23px; }
+      .metric-sub { margin-top: 6px; font-size: 9.5px; }
+      .workspace { margin-top: 18px; }
+      .search-box { flex-basis: 100%; max-width: none; }
+      .search-input { height: 40px; font-size: 12px; }
+      .board-head { gap: 5px 16px; margin-bottom: 10px; }
+      .board-head h2 { font-size: 13px; }
+      .board-hint { font-size: 9.5px; }
+      .board { gap: 11px; }
+      .column { padding: 9px 7px 8px; border-radius: 15px; }
+      .column-head { padding: 4px 5px 9px; }
+      .column-title-row { gap: 7px; }
+      .column h2 { font-size: 12px; }
+      .column-body { gap: 8px; min-height: 95px; }
+      .column-empty { min-height: 100px; padding: 16px 10px; }
+      .column-empty strong { font-size: 11px; }
+      .column-empty span { font-size: 9.5px; }
+      .lead-open { padding: 11px 10px 7px; }
+      .avatar { width: 31px; height: 31px; font-size: 12px; }
+      .lead-identity strong { font-size: 12.5px; }
+      .lead-identity small { font-size: 10px; }
+      .lead-amount { font-size: 12px; }
+      .lead-note { font-size: 10.5px; line-height: 1.7; }
+      .lead-next { padding: 7px 8px; gap: 6px; }
+      .next-step { font-size: 10.5px; }
+      .lead-foot { padding: 7px 8px 8px 10px; }
+      .drag-grip { font-size: 9px; gap: 4px; }
+      .advance-btn { padding: 0 7px; font-size: 10px; }
+      .search-empty { padding: 38px 16px; }
+      .search-empty h3 { font-size: 20px; }
+      .app-footer { padding-bottom: 18px; }
+      .modal-card { border-radius: 19px; }
+      .modal-head { padding: 18px 18px 14px; }
+      .modal-head h2 { font-size: 23px; }
+      .lead-form { padding: 16px 18px 18px; }
+      .form-grid { gap: 13px; }
+      .modal-actions .btn { min-height: 41px; }
+      .toast { bottom: 14px; border-radius: 14px; font-size: 11.5px; }
+    }
+    @media (max-width: 600px) {
+      .board { grid-template-columns: minmax(0, 1fr); }
+      .column-body { min-height: 78px; }
+      .column-empty { min-height: 102px; padding: 15px 12px; }
+      .column-empty .icon { width: 25px; height: 25px; }
+      .lead-note { -webkit-line-clamp: 3; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .form-field-full { grid-column: auto; }
+      .modal-layer { align-items: flex-start; padding: 12px 10px; }
+      .modal-card { max-height: calc(100dvh - 24px); margin-block: auto; }
+      .delete-confirm { padding: 12px; }
+    }
+    @media (max-width: 390px) {
+      .brand-name { max-width: 34vw; }
+      .metric { padding: 13px 11px 12px; }
+      .metric-value { font-size: 21px; }
+      .metric-label { font-size: 10px; }
+      .metric-icon { width: 23px; height: 23px; }
+      .board-hint { align-items: flex-start; }
+      .modal-head { padding: 16px 15px 13px; }
+      .lead-form { padding: 14px 15px 16px; }
+      .delete-confirm-actions { width: 100%; justify-content: flex-end; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  {{THEME_CSS}}
+</head>
+<body id="top">
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-logo" viewBox="0 0 24 24"><path d="M5 7h14M5 12h9M5 17h5"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="13.5" cy="17" r="1.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.8 4.8"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 17l5.5-5.5 3.5 3.5L20 8"/><path d="M15 8h5v5"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M15.5 5.5a3 3 0 0 1 0 5.7M17 14.9c2.2.5 3.5 2 3.5 4.4"/></symbol>
+      <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z"/></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.25"/><circle cx="15" cy="6" r="1.25"/><circle cx="9" cy="12" r="1.25"/><circle cx="15" cy="12" r="1.25"/><circle cx="9" cy="18" r="1.25"/><circle cx="15" cy="18" r="1.25"/></g></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-7h12l2 7v5H4v-5Z"/><path d="M4 13h5l1.5 2h3L15 13h5"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="appShell">
+    <header class="app-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="{{APP_NAME}} 首页">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+          <span class="brand-name">{{APP_NAME}}</span>
+        </a>
+        <div class="header-actions">
+          <span class="header-date" id="headerDate">今天</span>
+          <button class="btn btn-primary" id="newLeadBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新建线索
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container page-main">
+      <section class="page-head" aria-labelledby="pageTitle">
+        <p class="eyebrow">Customer pipeline</p>
+        <h1 id="pageTitle">客户线索</h1>
+        <p class="page-sub">从初次接触到签约，让每一次跟进都有迹可循。</p>
+      </section>
+
+      <section class="overview" aria-label="线索概览">
+        <div class="metric metric-featured">
+          <div class="metric-top">
+            <span class="metric-label">管道金额</span>
+            <span class="metric-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"></use></svg></span>
+          </div>
+          <strong class="metric-value" id="metricPipeline">¥0</strong>
+          <p class="metric-sub" id="metricPipelineSub">进行中 0 笔</p>
+        </div>
+        <div class="metric">
+          <div class="metric-top">
+            <span class="metric-label">跟进中</span>
+            <span class="metric-icon" aria-hidden="true"><svg class="icon"><use href="#i-users"></use></svg></span>
+          </div>
+          <strong class="metric-value" id="metricActive">0</strong>
+          <p class="metric-sub" id="metricActiveSub">今日待跟进 0 位</p>
+        </div>
+        <div class="metric">
+          <div class="metric-top">
+            <span class="metric-label">已成交</span>
+            <span class="metric-icon" aria-hidden="true"><svg class="icon"><use href="#i-award"></use></svg></span>
+          </div>
+          <strong class="metric-value" id="metricWon">¥0</strong>
+          <p class="metric-sub" id="metricWonSub">0 笔 · 转化率 0%</p>
+        </div>
+        <div class="metric">
+          <div class="metric-top">
+            <span class="metric-label">本月新增</span>
+            <span class="metric-icon" aria-hidden="true"><svg class="icon"><use href="#i-spark"></use></svg></span>
+          </div>
+          <strong class="metric-value" id="metricNew">0</strong>
+          <p class="metric-sub" id="metricNewSub">全部线索 0 条</p>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="线索看板">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="leadSearch">搜索线索</label>
+            <input class="search-input" id="leadSearch" type="search" placeholder="搜索姓名或公司…" autocomplete="off" spellcheck="false" aria-controls="board">
+            <button class="search-clear" id="clearSearch" type="button" aria-label="清除搜索" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+          <p class="result-meta" id="resultMeta" role="status" aria-live="polite">共 0 条线索</p>
+        </div>
+
+        <div class="board-head">
+          <h2>销售管道</h2>
+          <p class="board-hint">
+            <svg class="icon" aria-hidden="true"><use href="#i-grip"></use></svg>
+            点击卡片查看详情，拖拽卡片或点“推进”更新阶段
+          </p>
+        </div>
+
+        <div class="board" id="board" aria-label="线索阶段看板"></div>
+
+        <div class="search-empty" id="searchEmpty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <h3>没有找到匹配的线索</h3>
+          <p>换一个姓名或公司关键词试试，<br>也可以清空搜索查看全部线索。</p>
+          <button class="btn btn-primary btn-sm" id="searchEmptyClear" type="button">清空搜索</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer container">
+      <span>© <span id="year">2026</span> {{APP_NAME}}</span>
+      <span>把每一次跟进，落到实处。</span>
+    </footer>
+  </div>
+
+  <div class="modal-layer" id="leadModal" hidden>
+    <div class="modal-scrim" id="modalScrim"></div>
+    <section class="modal-card" id="leadModalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">Lead details</p>
+          <h2 id="modalTitle">编辑线索</h2>
+          <p class="modal-sub" id="modalSubtitle">查看并更新客户信息与跟进安排。</p>
+        </div>
+        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="关闭弹窗">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+
+      <form class="lead-form" id="leadForm" novalidate>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <div class="form-grid">
+          <div class="form-field" data-field="name">
+            <label for="leadName">姓名 <span class="req" aria-hidden="true">*</span></label>
+            <input id="leadName" name="name" type="text" maxlength="20" placeholder="客户姓名" autocomplete="off" aria-describedby="err-name" required>
+            <p class="field-error" id="err-name" role="alert" hidden></p>
+          </div>
+          <div class="form-field" data-field="company">
+            <label for="leadCompany">公司 <span class="req" aria-hidden="true">*</span></label>
+            <input id="leadCompany" name="company" type="text" maxlength="40" placeholder="公司或团队名称" autocomplete="off" aria-describedby="err-company" required>
+            <p class="field-error" id="err-company" role="alert" hidden></p>
+          </div>
+          <div class="form-field" data-field="amount">
+            <label for="leadAmount">金额（元） <span class="req" aria-hidden="true">*</span></label>
+            <div class="amount-wrap">
+              <span aria-hidden="true">¥</span>
+              <input id="leadAmount" name="amount" type="number" min="1" max="99999999" step="1" inputmode="numeric" placeholder="0" aria-describedby="err-amount" required>
+            </div>
+            <p class="field-error" id="err-amount" role="alert" hidden></p>
+          </div>
+          <div class="form-field" data-field="stage">
+            <label for="leadStage">阶段</label>
+            <select id="leadStage" name="stage">
+              <option value="new">新线索</option>
+              <option value="contacted">已联系</option>
+              <option value="proposal">方案中</option>
+              <option value="won">已成交</option>
+            </select>
+          </div>
+          <div class="form-field" data-field="nextStep">
+            <label for="leadNextStep">下一步 <span class="optional">选填</span></label>
+            <input id="leadNextStep" name="nextStep" type="text" maxlength="40" placeholder="例如：电话初访" autocomplete="off">
+          </div>
+          <div class="form-field" data-field="nextDate">
+            <label for="leadNextDate">跟进日期 <span class="optional">选填</span></label>
+            <input id="leadNextDate" name="nextDate" type="date">
+          </div>
+          <div class="form-field form-field-full" data-field="notes">
+            <div class="label-row">
+              <label for="leadNotes">备注 <span class="optional">选填</span></label>
+              <span class="char-count" id="notesCount" aria-hidden="true">0 / 260</span>
+            </div>
+            <textarea id="leadNotes" name="notes" rows="3" maxlength="260" placeholder="记录客户背景、关注点或沟通进展…"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-actions" id="modalActions">
+          <button class="modal-delete" id="deleteLeadBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>删除线索
+          </button>
+          <button class="btn btn-ghost" id="cancelLeadBtn" type="button">取消</button>
+          <button class="btn btn-primary" id="saveLeadBtn" type="submit">保存修改</button>
+        </div>
+
+        <div class="delete-confirm" id="deleteConfirm" hidden>
+          <p>删除后无法恢复，确定要删除「<strong id="deleteName"></strong>」吗？</p>
+          <div class="delete-confirm-actions">
+            <button class="btn btn-ghost btn-sm" id="cancelDeleteBtn" type="button">再想想</button>
+            <button class="btn-danger" id="confirmDeleteBtn" type="button">确认删除</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'forma:crm:v1';
+      const STAGES = [
+        { id: 'new', label: '新线索' },
+        { id: 'contacted', label: '已联系' },
+        { id: 'proposal', label: '方案中' },
+        { id: 'won', label: '已成交' }
+      ];
+      const STAGE_INDEX = Object.create(null);
+      STAGES.forEach((stage, index) => { STAGE_INDEX[stage.id] = index; });
+      const TONES = ['clay', 'ochre', 'sage', 'plum', 'teal', 'olive', 'rose', 'indigo', 'slate'];
+      const MAX_NOTES = 260;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const $ = (id) => document.getElementById(id);
+
+      const appShell = $('appShell');
+      const headerDate = $('headerDate');
+      const newLeadBtn = $('newLeadBtn');
+      const board = $('board');
+      const searchEmpty = $('searchEmpty');
+      const leadSearch = $('leadSearch');
+      const clearSearch = $('clearSearch');
+      const searchEmptyClear = $('searchEmptyClear');
+      const resultMeta = $('resultMeta');
+      const metricPipeline = $('metricPipeline');
+      const metricPipelineSub = $('metricPipelineSub');
+      const metricActive = $('metricActive');
+      const metricActiveSub = $('metricActiveSub');
+      const metricWon = $('metricWon');
+      const metricWonSub = $('metricWonSub');
+      const metricNew = $('metricNew');
+      const metricNewSub = $('metricNewSub');
+      const yearEl = $('year');
+      const leadModal = $('leadModal');
+      const modalScrim = $('modalScrim');
+      const leadModalCard = $('leadModalCard');
+      const closeModalBtn = $('closeModalBtn');
+      const leadForm = $('leadForm');
+      const modalEyebrow = $('modalEyebrow');
+      const modalTitle = $('modalTitle');
+      const modalSubtitle = $('modalSubtitle');
+      const leadName = $('leadName');
+      const leadCompany = $('leadCompany');
+      const leadAmount = $('leadAmount');
+      const leadStage = $('leadStage');
+      const leadNextStep = $('leadNextStep');
+      const leadNextDate = $('leadNextDate');
+      const leadNotes = $('leadNotes');
+      const notesCount = $('notesCount');
+      const modalActions = $('modalActions');
+      const deleteLeadBtn = $('deleteLeadBtn');
+      const cancelLeadBtn = $('cancelLeadBtn');
+      const saveLeadBtn = $('saveLeadBtn');
+      const deleteConfirm = $('deleteConfirm');
+      const deleteName = $('deleteName');
+      const cancelDeleteBtn = $('cancelDeleteBtn');
+      const confirmDeleteBtn = $('confirmDeleteBtn');
+      const formError = $('formError');
+      const toastEl = $('toast');
+
+      let state = loadState();
+      let searchQuery = '';
+      let modalMode = 'create';
+      let editingId = null;
+      let modalTrigger = null;
+      let confirmingDelete = false;
+      let toastTimer = 0;
+      let storageWarned = false;
+      let dragId = null;
+      let dragOverStage = null;
+
+      function pad(value) {
+        return String(value).padStart(2, '0');
+      }
+
+      function dateKey(date) {
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      }
+
+      function offsetDateKey(days) {
+        const date = new Date();
+        date.setHours(12, 0, 0, 0);
+        date.setDate(date.getDate() + days);
+        return dateKey(date);
+      }
+
+      function parseDateKey(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+        const parts = value.split('-').map(Number);
+        const date = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+        if (date.getFullYear() !== parts[0] || date.getMonth() !== parts[1] - 1 || date.getDate() !== parts[2]) return null;
+        return date;
+      }
+
+      function isValidDateKey(value) {
+        return parseDateKey(value) !== null;
+      }
+
+      function dateDiff(value) {
+        const date = parseDateKey(value);
+        if (!date) return null;
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+        return Math.round((date.getTime() - today.getTime()) / 86400000);
+      }
+
+      function formatMoney(value) {
+        return '¥' + Number(value || 0).toLocaleString('zh-CN');
+      }
+
+      function formatNextDate(value) {
+        const date = parseDateKey(value);
+        if (!date) return '';
+        const diff = dateDiff(value);
+        if (diff === 0) return '今天';
+        if (diff === 1) return '明天';
+        if (diff === -1) return '昨天';
+        const now = new Date();
+        const year = date.getFullYear() === now.getFullYear() ? '' : `${date.getFullYear()}年`;
+        return `${year}${date.getMonth() + 1}月${date.getDate()}日`;
+      }
+
+      function formatCreatedLabel(timestamp) {
+        const date = new Date(timestamp);
+        if (Number.isNaN(date.getTime())) return '最近加入';
+        const now = new Date();
+        const todayStamp = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const createdStamp = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        const diff = Math.round((todayStamp - createdStamp) / 86400000);
+        if (diff <= 0) return '今天加入';
+        if (diff === 1) return '昨天加入';
+        if (diff < 30) return `${diff} 天前加入`;
+        const year = date.getFullYear() === now.getFullYear() ? '' : `${date.getFullYear()}年`;
+        return `${year}${date.getMonth() + 1}月${date.getDate()}日加入`;
+      }
+
+      function formatDateTime(timestamp) {
+        const date = new Date(timestamp);
+        if (Number.isNaN(date.getTime())) return '—';
+        const now = new Date();
+        const year = date.getFullYear() === now.getFullYear() ? '' : `${date.getFullYear()}年`;
+        return `${year}${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      }
+
+      function pickTone(seed) {
+        let hash = 0;
+        for (const char of Array.from(String(seed))) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+        return TONES[hash % TONES.length];
+      }
+
+      function avatarInitial(name) {
+        const chars = Array.from(name.trim());
+        return chars.length ? chars[0].toUpperCase() : '?';
+      }
+
+      function randomId(prefix) {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function makeSeedLeads() {
+        const now = new Date();
+        const nowMs = now.getTime();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        const spread = Math.max(0, nowMs - monthStart);
+        const recent = (order) => Math.max(monthStart, Math.min(nowMs, monthStart + spread * ((order + 1) / 8)));
+        const older = (order) => Math.min(nowMs - 35 * 86400000, monthStart - (order + 1) * 86400000);
+        const rows = [
+          ['lead-1', '林晚晴', '星野露营', 48000, 'new', 'clay', '计划升级会员系统，目前用表格登记。对私域运营和多门店管理很感兴趣。', '初次需求沟通', 2, recent(0)],
+          ['lead-2', '周斯远', '澄川科技', 120000, 'contacted', 'slate', '已做过一次产品演示，关注数据迁移和权限配置。决策人下周回公司。', '发送实施方案', 0, recent(1)],
+          ['lead-3', '苏念', '白露映像', 68000, 'proposal', 'ochre', '方案已发，客户对内容审核流程有新增需求，希望控制在一期预算内。', '确认最终报价', 1, recent(2)],
+          ['lead-4', '顾言', '禾木教育', 36000, 'won', 'sage', '已确认合作，先从一个校区试点，学期末复盘后再扩。', '安排启动会', 4, older(0)],
+          ['lead-5', '沈知夏', '未晚家居', 86000, 'new', 'plum', '朋友介绍，正在对比两家供应商。更在意上线速度和售后响应。', '电话初访', 1, recent(3)],
+          ['lead-6', '许川', '远桥物流', 54000, 'contacted', 'teal', '需要和运营团队确认使用人数；之前发过资料，还没有反馈。', '发送案例资料', -1, recent(4)],
+          ['lead-7', '唐可', '暖山餐饮', 92000, 'proposal', 'olive', '二轮方案已经提交，老板比较认可可视化报表，等待最终拍板。', '二轮方案评审', 5, older(1)],
+          ['lead-8', '乔安', '青屿设计', 42000, 'won', 'rose', '设计团队全员使用，希望月底前完成历史项目迁移。', '交付排期确认', 6, older(2)],
+          ['lead-9', '贺明', '岚川生物', 160000, 'new', 'indigo', '展会收集的线索，研发团队 30 人左右，正在做年度工具选型。', '预约线上拜访', 6, older(3)]
+        ];
+        return rows.map(([id, name, company, amount, stage, tone, notes, nextStep, nextDays, createdAt], index) => ({
+          id, name, company, amount, stage, tone, notes, nextStep,
+          nextDate: offsetDateKey(nextDays),
+          createdAt,
+          updatedAt: Math.min(nowMs, createdAt + (index + 1) * 6 * 3600000)
+        }));
+      }
+
+      function makeFallbackState() {
+        return { leads: makeSeedLeads() };
+      }
+
+      function loadState() {
+        const fallback = makeFallbackState();
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          return fallback;
+        }
+        if (!raw) return fallback;
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.leads)) return fallback;
+          const leads = [];
+          const seenIds = new Set();
+          for (const item of parsed.leads) {
+            if (!item || typeof item !== 'object' || typeof item.name !== 'string' || typeof item.company !== 'string') continue;
+            const name = item.name.replace(/\s+/g, ' ').trim().slice(0, 20);
+            const company = item.company.replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (!name || !company) continue;
+            const amountNumber = Number(item.amount);
+            if (!Number.isFinite(amountNumber)) continue;
+            const amount = Math.max(0, Math.min(99999999, Math.round(amountNumber)));
+            let id = typeof item.id === 'string' && item.id ? item.id.slice(0, 90) : randomId('lead');
+            while (seenIds.has(id)) id = id + '-' + Math.random().toString(36).slice(2, 5);
+            seenIds.add(id);
+            const stage = Object.prototype.hasOwnProperty.call(STAGE_INDEX, item.stage) ? item.stage : 'new';
+            const tone = TONES.includes(item.tone) ? item.tone : pickTone(id + name);
+            const createdNumber = Number(item.createdAt);
+            const updatedNumber = Number(item.updatedAt);
+            const createdAt = Number.isFinite(createdNumber) ? createdNumber : Date.now();
+            leads.push({
+              id, name, company, amount, stage, tone,
+              notes: typeof item.notes === 'string' ? item.notes.slice(0, MAX_NOTES) : '',
+              nextStep: typeof item.nextStep === 'string' ? item.nextStep.replace(/\s+/g, ' ').trim().slice(0, 40) : '',
+              nextDate: isValidDateKey(item.nextDate) ? item.nextDate : '',
+              createdAt,
+              updatedAt: Number.isFinite(updatedNumber) ? updatedNumber : createdAt
+            });
+          }
+          if (parsed.leads.length > 0 && leads.length === 0) return fallback;
+          return { leads };
+        } catch (error) {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          if (!storageWarned) {
+            storageWarned = true;
+            showToast('本地存储暂时不可用，当前更改可能无法保留');
+          }
+        }
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      /* ---------- Overview and board ---------- */
+      function renderSummary() {
+        const now = new Date();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        const active = state.leads.filter((lead) => lead.stage !== 'won');
+        const won = state.leads.filter((lead) => lead.stage === 'won');
+        const pipeline = active.reduce((sum, lead) => sum + lead.amount, 0);
+        const wonAmount = won.reduce((sum, lead) => sum + lead.amount, 0);
+        const monthNew = state.leads.filter((lead) => lead.createdAt >= monthStart).length;
+        const todayFollowups = active.filter((lead) => lead.nextDate && dateDiff(lead.nextDate) === 0).length;
+        const overdue = active.filter((lead) => lead.nextDate && dateDiff(lead.nextDate) < 0).length;
+        const total = state.leads.length;
+
+        metricPipeline.textContent = formatMoney(pipeline);
+        metricPipelineSub.textContent = `进行中 ${active.length} 笔`;
+        metricActive.textContent = String(active.length);
+        metricActiveSub.textContent = `今日待跟进 ${todayFollowups} 位${overdue > 0 ? ` · 逾期 ${overdue} 位` : ''}`;
+        metricWon.textContent = formatMoney(wonAmount);
+        metricWonSub.textContent = `${won.length} 笔 · 转化率 ${total ? Math.round((won.length / total) * 100) : 0}%`;
+        metricNew.textContent = String(monthNew);
+        metricNewSub.textContent = `全部线索 ${total} 条`;
+        yearEl.textContent = String(now.getFullYear());
+        headerDate.textContent = `${now.getMonth() + 1}月${now.getDate()}日 · 周${'日一二三四五六'[now.getDay()]}`;
+      }
+
+      function matchesQuery(lead, query) {
+        return lead.name.toLowerCase().includes(query) || lead.company.toLowerCase().includes(query);
+      }
+
+      function getFilteredLeads() {
+        if (!searchQuery) return state.leads.slice();
+        return state.leads.filter((lead) => matchesQuery(lead, searchQuery));
+      }
+
+      function emptyStateInfo(stage) {
+        if (searchQuery) return { title: '没有匹配的线索', text: '换个关键词，或清空搜索查看全部。' };
+        if (!state.leads.length) return { title: '还没有线索', text: '点击「新建线索」，记录第一位客户。' };
+        if (stage === 'new') return { title: '暂无新线索', text: '有新的潜在客户时，从这里开始记录。' };
+        if (stage === 'contacted') return { title: '暂无跟进中的线索', text: '把新线索推进到这里，开始记录每一次联系。' };
+        if (stage === 'proposal') return { title: '暂无方案中的线索', text: '给客户一份合适的方案，让合作更进一步。' };
+        return { title: '还没有成交的客户', text: '继续用心跟进，好消息就在前面。' };
+      }
+
+      function leadCardHtml(lead) {
+        const index = STAGE_INDEX[lead.stage];
+        const canAdvance = index < STAGES.length - 1;
+        const diff = lead.nextDate ? dateDiff(lead.nextDate) : null;
+        let dateClass = '';
+        if (lead.stage !== 'won' && diff !== null) {
+          if (diff < 0) dateClass = ' is-overdue';
+          else if (diff === 0) dateClass = ' is-today';
+          else if (diff === 1) dateClass = ' is-soon';
+        }
+        const dateLabel = lead.nextDate ? formatNextDate(lead.nextDate) : '';
+        const hasNext = Boolean(lead.nextStep || lead.nextDate);
+        const nextBlock = `<span class="lead-next${hasNext ? '' : ' is-empty'}">
+          <svg class="icon next-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+          <span class="next-copy">
+            <span class="next-label">下一步</span>
+            <span class="next-step">${escapeHtml(lead.nextStep || '尚未安排')}</span>
+          </span>
+          ${dateLabel ? `<span class="next-date${dateClass}">${escapeHtml(dateLabel)}</span>` : ''}
+        </span>`;
+        return `<article class="lead-card" draggable="true" data-lead-id="${escapeHtml(lead.id)}" data-stage="${lead.stage}">
+          <button class="lead-open" type="button" data-open-lead="${escapeHtml(lead.id)}" aria-label="查看并编辑线索：${escapeHtml(lead.name)}，${escapeHtml(lead.company)}">
+            <span class="lead-head">
+              <span class="avatar" data-tone="${lead.tone}" aria-hidden="true">${escapeHtml(avatarInitial(lead.name))}</span>
+              <span class="lead-identity">
+                <strong>${escapeHtml(lead.name)}</strong>
+                <small>${escapeHtml(lead.company)}</small>
+              </span>
+              <span class="lead-amount">${formatMoney(lead.amount)}</span>
+            </span>
+            <span class="lead-note">${escapeHtml(lead.notes || '暂无备注')}</span>
+            ${nextBlock}
+          </button>
+          <div class="lead-foot">
+            <span class="drag-grip" title="拖拽到其他阶段" aria-hidden="true">
+              <svg class="icon"><use href="#i-grip"></use></svg>
+              <span>${escapeHtml(formatCreatedLabel(lead.createdAt))}</span>
+            </span>
+            ${canAdvance
+              ? `<button class="advance-btn" type="button" data-advance-lead="${escapeHtml(lead.id)}" aria-label="将${escapeHtml(lead.name)}推进到下一阶段">推进<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>`
+              : '<span class="won-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>已签约</span>'}
+          </div>
+        </article>`;
+      }
+
+      function renderBoard() {
+        const filtered = getFilteredLeads();
+        resultMeta.textContent = searchQuery
+          ? `找到 ${filtered.length} / ${state.leads.length} 条线索`
+          : `共 ${state.leads.length} 条线索`;
+        if (searchQuery && filtered.length === 0) {
+          board.hidden = true;
+          searchEmpty.hidden = false;
+          return;
+        }
+        board.hidden = false;
+        searchEmpty.hidden = true;
+        board.innerHTML = STAGES.map((stage) => {
+          const items = filtered.filter((lead) => lead.stage === stage.id);
+          const sum = items.reduce((total, lead) => total + lead.amount, 0);
+          const empty = emptyStateInfo(stage.id);
+          return `<section class="column" data-stage="${stage.id}" aria-labelledby="col-title-${stage.id}">
+            <header class="column-head">
+              <div class="column-title-row">
+                <span class="stage-dot" aria-hidden="true"></span>
+                <h2 id="col-title-${stage.id}">${stage.label}</h2>
+                <span class="column-count" aria-label="${items.length} 条线索">${items.length}</span>
+              </div>
+              <p class="column-sum"><span>金额合计</span><strong>${formatMoney(sum)}</strong></p>
+            </header>
+            <div class="column-body">
+              ${items.length ? items.map(leadCardHtml).join('') : `<div class="column-empty">
+                <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                <strong>${empty.title}</strong>
+                <span>${empty.text}</span>
+              </div>`}
+            </div>
+          </section>`;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderBoard();
+      }
+
+      /* ---------- Stage movement and focus ---------- */
+      function findLead(id) {
+        return state.leads.find((lead) => lead.id === id) || null;
+      }
+
+      function focusLeadControl(id, prefer, scroll) {
+        window.setTimeout(() => {
+          const cards = Array.from(board.querySelectorAll('.lead-card'));
+          const card = cards.find((item) => item.dataset.leadId === id) || cards[0];
+          let target = null;
+          if (card) {
+            if (prefer === 'advance') target = card.querySelector('[data-advance-lead]');
+            if (!target) target = card.querySelector('[data-open-lead]');
+          }
+          if (!target) target = searchEmpty.hidden ? newLeadBtn : leadSearch;
+          if (scroll && target.scrollIntoView) {
+            target.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+          }
+          target.focus({ preventScroll: true });
+        }, 30);
+      }
+
+      function moveLead(id, targetStage, source) {
+        if (!Object.prototype.hasOwnProperty.call(STAGE_INDEX, targetStage)) return false;
+        const lead = findLead(id);
+        if (!lead || lead.stage === targetStage) return false;
+        lead.stage = targetStage;
+        lead.updatedAt = Date.now();
+        saveState();
+        renderAll();
+        const targetIndex = STAGE_INDEX[targetStage];
+        focusLeadControl(id, source === 'advance' && targetIndex < STAGES.length - 1 ? 'advance' : 'open', false);
+        if (targetStage === 'won') showToast(`已成交 · ${lead.name} / ${lead.company}，恭喜签下这一单`);
+        else if (source === 'drag') showToast(`已移动到「${STAGES[targetIndex].label}」`);
+        else showToast(`已推进到「${STAGES[targetIndex].label}」`);
+        return true;
+      }
+
+      function advanceLead(id) {
+        const lead = findLead(id);
+        if (!lead) return;
+        const currentIndex = STAGE_INDEX[lead.stage];
+        if (currentIndex >= STAGES.length - 1) return;
+        moveLead(id, STAGES[currentIndex + 1].id, 'advance');
+      }
+
+      /* ---------- Search ---------- */
+      function updateSearch() {
+        searchQuery = leadSearch.value.trim().toLowerCase();
+        clearSearch.hidden = leadSearch.value.length === 0;
+        renderBoard();
+      }
+
+      function resetSearch() {
+        leadSearch.value = '';
+        searchQuery = '';
+        clearSearch.hidden = true;
+      }
+
+      function renderAfterSearchReset() {
+        resetSearch();
+        renderAll();
+        leadSearch.focus({ preventScroll: true });
+      }
+
+      /* ---------- Modal ---------- */
+      const FIELD_INPUTS = { name: leadName, company: leadCompany, amount: leadAmount };
+
+      function updateNotesCount() {
+        notesCount.textContent = `${leadNotes.value.length} / ${MAX_NOTES}`;
+      }
+
+      function setFieldError(field, message) {
+        const input = FIELD_INPUTS[field];
+        const errorEl = $('err-' + field);
+        if (errorEl) {
+          errorEl.textContent = message;
+          errorEl.hidden = !message;
+        }
+        if (input) {
+          if (message) input.setAttribute('aria-invalid', 'true');
+          else input.removeAttribute('aria-invalid');
+        }
+      }
+
+      function clearFormErrors() {
+        ['name', 'company', 'amount'].forEach((field) => setFieldError(field, ''));
+        formError.hidden = true;
+        formError.textContent = '';
+      }
+
+      function resetDeleteConfirm() {
+        confirmingDelete = false;
+        deleteConfirm.hidden = true;
+        modalActions.hidden = false;
+        deleteName.textContent = '';
+      }
+
+      function hideDeleteConfirm(restoreFocus = true) {
+        if (!confirmingDelete) {
+          deleteConfirm.hidden = true;
+          modalActions.hidden = false;
+          return;
+        }
+        confirmingDelete = false;
+        deleteConfirm.hidden = true;
+        modalActions.hidden = false;
+        if (restoreFocus) deleteLeadBtn.focus({ preventScroll: true });
+      }
+
+      function showDeleteConfirm() {
+        if (!editingId) return;
+        const lead = findLead(editingId);
+        if (!lead) return;
+        const displayName = leadName.value.trim() || lead.name;
+        deleteName.textContent = `${displayName} · ${lead.company}`;
+        confirmingDelete = true;
+        modalActions.hidden = true;
+        deleteConfirm.hidden = false;
+        cancelDeleteBtn.focus({ preventScroll: true });
+      }
+
+      function openLeadModal(mode, id, trigger) {
+        const lead = mode === 'edit' ? findLead(id) : null;
+        if (mode === 'edit' && !lead) return;
+        modalMode = mode;
+        editingId = lead ? lead.id : null;
+        modalTrigger = trigger instanceof HTMLElement
+          ? trigger
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : newLeadBtn);
+        leadForm.reset();
+        clearFormErrors();
+        resetDeleteConfirm();
+
+        if (lead) {
+          leadName.value = lead.name;
+          leadCompany.value = lead.company;
+          leadAmount.value = String(lead.amount);
+          leadStage.value = lead.stage;
+          leadNextStep.value = lead.nextStep;
+          leadNextDate.value = lead.nextDate;
+          leadNotes.value = lead.notes;
+          deleteLeadBtn.hidden = false;
+          saveLeadBtn.textContent = '保存修改';
+          modalEyebrow.textContent = 'Lead details';
+          modalTitle.textContent = '编辑线索';
+          modalSubtitle.textContent = `创建于 ${formatDateTime(lead.createdAt)} · 最近更新 ${formatDateTime(lead.updatedAt)}`;
+        } else {
+          leadStage.value = 'new';
+          deleteLeadBtn.hidden = true;
+          saveLeadBtn.textContent = '创建线索';
+          modalEyebrow.textContent = 'New lead';
+          modalTitle.textContent = '新建线索';
+          modalSubtitle.textContent = '记录下客户的基本情况，稍后可以随时回来补充。';
+        }
+        updateNotesCount();
+
+        appShell.setAttribute('inert', '');
+        appShell.setAttribute('aria-hidden', 'true');
+        document.body.classList.add('modal-open');
+        leadModal.hidden = false;
+        leadModalCard.scrollTop = 0;
+        window.setTimeout(() => {
+          if (!leadModal.hidden) leadName.focus({ preventScroll: true });
+        }, 40);
+      }
+
+      function closeLeadModal(options = {}) {
+        if (leadModal.hidden) return;
+        leadModal.hidden = true;
+        appShell.removeAttribute('inert');
+        appShell.removeAttribute('aria-hidden');
+        document.body.classList.remove('modal-open');
+        resetDeleteConfirm();
+        clearFormErrors();
+        const trigger = modalTrigger;
+        modalTrigger = null;
+        editingId = null;
+        if (options.restoreFocus !== false && trigger && document.contains(trigger)) {
+          trigger.focus({ preventScroll: true });
+        }
+      }
+
+      function getModalFocusable() {
+        return Array.from(leadModalCard.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter((element) => !element.closest('[hidden]') && element.getClientRects().length > 0);
+      }
+
+      function saveLeadFromForm() {
+        clearFormErrors();
+        const name = leadName.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+        const company = leadCompany.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+        const amountRaw = leadAmount.value.trim();
+        const amount = Number(amountRaw);
+        const stage = Object.prototype.hasOwnProperty.call(STAGE_INDEX, leadStage.value) ? leadStage.value : 'new';
+        const nextStep = leadNextStep.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+        const nextDate = isValidDateKey(leadNextDate.value) ? leadNextDate.value : '';
+        const notes = leadNotes.value.trim().slice(0, MAX_NOTES);
+        let firstInvalid = null;
+
+        if (!name) {
+          setFieldError('name', '请填写客户姓名');
+          firstInvalid = firstInvalid || leadName;
+        }
+        if (!company) {
+          setFieldError('company', '请填写公司或团队名称');
+          firstInvalid = firstInvalid || leadCompany;
+        }
+        if (!amountRaw) {
+          setFieldError('amount', '请填写预计金额');
+          firstInvalid = firstInvalid || leadAmount;
+        } else if (!Number.isFinite(amount) || amount <= 0) {
+          setFieldError('amount', '请输入大于 0 的金额');
+          firstInvalid = firstInvalid || leadAmount;
+        } else if (amount > 99999999) {
+          setFieldError('amount', '金额请控制在 99,999,999 元以内');
+          firstInvalid = firstInvalid || leadAmount;
+        }
+        if (firstInvalid) {
+          firstInvalid.focus({ preventScroll: true });
+          return;
+        }
+
+        const roundedAmount = Math.max(1, Math.min(99999999, Math.round(amount)));
+        const now = Date.now();
+        if (modalMode === 'create') {
+          const id = randomId('lead');
+          const lead = {
+            id,
+            name,
+            company,
+            amount: roundedAmount,
+            stage,
+            tone: pickTone(id + name + company),
+            notes,
+            nextStep,
+            nextDate,
+            createdAt: now,
+            updatedAt: now
+          };
+          state.leads.unshift(lead);
+          resetSearch();
+          saveState();
+          closeLeadModal({ restoreFocus: false });
+          renderAll();
+          focusLeadControl(id, 'open', true);
+          showToast(`已新建线索 · ${name} / ${company}`);
+        } else {
+          const lead = findLead(editingId);
+          if (!lead) {
+            closeLeadModal({ restoreFocus: false });
+            return;
+          }
+          lead.name = name;
+          lead.company = company;
+          lead.amount = roundedAmount;
+          lead.stage = stage;
+          lead.notes = notes;
+          lead.nextStep = nextStep;
+          lead.nextDate = nextDate;
+          lead.updatedAt = now;
+          if (searchQuery && !matchesQuery(lead, searchQuery)) resetSearch();
+          saveState();
+          closeLeadModal({ restoreFocus: false });
+          renderAll();
+          focusLeadControl(lead.id, 'open', true);
+          showToast('线索已更新');
+        }
+      }
+
+      function deleteCurrentLead() {
+        const lead = findLead(editingId);
+        if (!lead) return;
+        const label = `${lead.name} / ${lead.company}`;
+        state.leads = state.leads.filter((item) => item.id !== lead.id);
+        saveState();
+        closeLeadModal({ restoreFocus: false });
+        renderAll();
+        newLeadBtn.focus({ preventScroll: true });
+        showToast(`已删除线索 · ${label}`);
+      }
+
+      /* ---------- Events ---------- */
+      newLeadBtn.addEventListener('click', () => openLeadModal('create', null, newLeadBtn));
+
+      board.addEventListener('click', (event) => {
+        const openButton = event.target.closest('[data-open-lead]');
+        if (openButton) {
+          openLeadModal('edit', openButton.dataset.openLead, openButton);
+          return;
+        }
+        const advanceButton = event.target.closest('[data-advance-lead]');
+        if (advanceButton) advanceLead(advanceButton.dataset.advanceLead);
+      });
+
+      function clearDropHighlights() {
+        board.querySelectorAll('.is-over').forEach((element) => element.classList.remove('is-over'));
+      }
+
+      function endDrag() {
+        dragId = null;
+        dragOverStage = null;
+        clearDropHighlights();
+        board.querySelectorAll('.lead-card.is-dragging').forEach((card) => card.classList.remove('is-dragging'));
+      }
+
+      board.addEventListener('dragstart', (event) => {
+        const card = event.target.closest('.lead-card');
+        if (!card) return;
+        dragId = card.dataset.leadId;
+        card.classList.add('is-dragging');
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          try {
+            event.dataTransfer.setData('text/plain', dragId);
+          } catch (error) {
+            // Some browsers restrict custom drag data; dragging still works in this document.
+          }
+        }
+      });
+
+      board.addEventListener('dragend', endDrag);
+
+      board.addEventListener('dragover', (event) => {
+        const column = event.target.closest('.column');
+        if (!column || !dragId) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        const stage = column.dataset.stage;
+        if (dragOverStage !== stage) {
+          clearDropHighlights();
+          dragOverStage = stage;
+          column.classList.add('is-over');
+          const body = column.querySelector('.column-body');
+          if (body) body.classList.add('is-over');
+        }
+      });
+
+      board.addEventListener('dragleave', (event) => {
+        const column = event.target.closest('.column');
+        if (!column) return;
+        if (event.relatedTarget && column.contains(event.relatedTarget)) return;
+        column.classList.remove('is-over');
+        const body = column.querySelector('.column-body');
+        if (body) body.classList.remove('is-over');
+      });
+
+      board.addEventListener('drop', (event) => {
+        const column = event.target.closest('.column');
+        if (!column) return;
+        event.preventDefault();
+        let id = dragId;
+        if (!id && event.dataTransfer) {
+          try {
+            id = event.dataTransfer.getData('text/plain');
+          } catch (error) {
+            id = '';
+          }
+        }
+        const stage = column.dataset.stage;
+        endDrag();
+        if (id && stage) moveLead(id, stage, 'drag');
+      });
+
+      leadSearch.addEventListener('input', updateSearch);
+      leadSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && leadSearch.value) {
+          event.preventDefault();
+          renderAfterSearchReset();
+        }
+      });
+      clearSearch.addEventListener('click', renderAfterSearchReset);
+      searchEmptyClear.addEventListener('click', renderAfterSearchReset);
+
+      closeModalBtn.addEventListener('click', () => closeLeadModal());
+      cancelLeadBtn.addEventListener('click', () => closeLeadModal());
+      modalScrim.addEventListener('click', () => closeLeadModal());
+      deleteLeadBtn.addEventListener('click', showDeleteConfirm);
+      cancelDeleteBtn.addEventListener('click', () => hideDeleteConfirm(true));
+      confirmDeleteBtn.addEventListener('click', deleteCurrentLead);
+
+      leadForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (confirmingDelete) return;
+        saveLeadFromForm();
+      });
+
+      [leadName, leadCompany, leadAmount].forEach((input) => {
+        input.addEventListener('input', () => {
+          let field = 'name';
+          if (input === leadCompany) field = 'company';
+          else if (input === leadAmount) field = 'amount';
+          if (input.getAttribute('aria-invalid') === 'true') setFieldError(field, '');
+        });
+      });
+      leadNotes.addEventListener('input', updateNotesCount);
+
+      document.addEventListener('keydown', (event) => {
+        if (leadModal.hidden) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          if (confirmingDelete) hideDeleteConfirm(true);
+          else closeLeadModal();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        const focusable = getModalFocusable();
+        if (!focusable.length) {
+          event.preventDefault();
+          leadModalCard.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (!focusable.includes(active)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && active === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      /* ---------- Init ---------- */
+      resetSearch();
+      renderAll();
+      saveState();
+    })();
+  </script>
+</body>
+</html>
