@@ -1,4 +1,4 @@
-/* Forma online playground — browser-only demo engine. No dependencies, no network. */
+/* Forma online playground — demo engine + optional browser-side BYOK AI. */
 (function () {
   "use strict";
 
@@ -9,7 +9,7 @@
   }
 
   var WORKSPACE_KEY = "forma-static-workspace-v1";
-  var T_MAX = DATA.templates.length;
+  var AI_CONFIG_KEY = "forma-static-ai-config-v1";
   var byId = {};
   DATA.templates.forEach(function (template) { byId[template.id] = template; });
   var paletteById = {};
@@ -51,11 +51,31 @@
   var refreshBtn = $("#refreshBtn");
   var downloadBtn = $("#downloadBtn");
   var miniToast = $("#miniToast");
+  var aiToggle = $("#aiToggle");
+  var aiToggleLabel = $("#aiToggleLabel");
+  var heroEngineNote = $("#heroEngineNote");
+  var heroEngineText = $("#heroEngineText");
+  var composerHintText = $("#composerHintText");
+  var agentSub = $("#agentSub");
+  var previewError = $("#previewError");
+  var previewErrorText = $("#previewErrorText");
+  var aiDialog = $("#aiDialog");
+  var aiForm = $("#aiForm");
+  var aiDialogClose = $("#aiDialogClose");
+  var aiDialogError = $("#aiDialogError");
+  var aiBaseUrl = $("#aiBaseUrl");
+  var aiModel = $("#aiModel");
+  var aiKey = $("#aiKey");
+  var aiMaxTokens = $("#aiMaxTokens");
+  var aiDisconnect = $("#aiDisconnect");
 
   var current = null;
+  var aiConfig = null;
   var busy = false;
   var busyKind = null;
   var busyStep = 0;
+  var busyDetail = "";
+  var busyIsAI = false;
   var token = 0;
   var activeTab = "preview";
   var viewMode = "desktop";
@@ -101,6 +121,129 @@
     miniToast.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { miniToast.hidden = true; }, 2800);
+  }
+
+  /* ───────────── Optional browser-side AI (BYOK, never leaves this tab) ───────────── */
+
+  var AI_PRESETS = {
+    openai: { label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4.1-mini" },
+    deepseek: { label: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat" },
+    openrouter: { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini" },
+    custom: { label: "自定义", baseUrl: "", model: "" },
+  };
+  var aiPreset = "openai";
+
+  function hasAI() {
+    return Boolean(aiConfig && aiConfig.apiKey && aiConfig.baseUrl && aiConfig.model);
+  }
+
+  function loadAIConfig() {
+    try {
+      var raw = window.sessionStorage.getItem(AI_CONFIG_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.baseUrl !== "string" || typeof parsed.model !== "string" || typeof parsed.apiKey !== "string") return;
+      if (!parsed.baseUrl.trim() || !parsed.model.trim() || !parsed.apiKey.trim()) return;
+      var maxTokens = Number(parsed.maxTokens) || 16000;
+      aiConfig = {
+        baseUrl: parsed.baseUrl.trim().replace(/\/+$/, ""),
+        model: parsed.model.trim(),
+        apiKey: parsed.apiKey.trim(),
+        maxTokens: Math.min(Math.max(maxTokens, 1024), 32000),
+        preset: parsed.preset || "custom",
+      };
+      aiPreset = aiConfig.preset;
+    } catch (e) {
+      aiConfig = null;
+    }
+  }
+
+  function persistAIConfig() {
+    try {
+      if (aiConfig) window.sessionStorage.setItem(AI_CONFIG_KEY, JSON.stringify(aiConfig));
+      else window.sessionStorage.removeItem(AI_CONFIG_KEY);
+    } catch (e) {}
+  }
+
+  function refreshEngineUI() {
+    var connected = hasAI();
+    aiToggle.classList.toggle("is-ai", connected);
+    aiToggleLabel.textContent = connected ? "AI 已连接" : "演示引擎";
+    aiToggle.title = connected
+      ? "真实 AI 已连接（" + aiConfig.model + "）· 点击管理"
+      : "当前是演示引擎 · 点击接入你自己的真实 AI";
+    heroEngineNote.classList.toggle("is-ai", connected);
+    heroEngineText.textContent = connected
+      ? "真实 AI 已就绪 · " + aiConfig.model + " · 点击管理"
+      : "当前由演示引擎驱动 · 接入真实 AI →";
+    composerHintText.textContent = connected
+      ? "真实 AI 已就绪：描述任意应用，Enter 生成"
+      : "选一个模板，或者直接写下想法";
+    if (agentSub) {
+      agentSub.textContent = connected
+        ? current && current.engine === "ai"
+          ? "AI 生成 · " + aiConfig.model
+          : "真实 AI 已就绪 · 新生成与修改将使用模型"
+        : current && current.engine === "ai"
+          ? "AI 生成的应用 · 重新连接模型后可继续修改"
+          : "演示引擎 · 浏览器本地运行";
+    }
+    if (suggestRow) renderSuggestions();
+    if (followupEl) setChatBusy(busy);
+  }
+
+  function showDialogError(message) {
+    aiDialogError.textContent = message;
+    aiDialogError.hidden = !message;
+  }
+
+  function markPreset(name) {
+    aiPreset = AI_PRESETS[name] ? name : "custom";
+    $$("[data-ai-preset]").forEach(function (button) {
+      button.classList.toggle("is-active", button.getAttribute("data-ai-preset") === aiPreset);
+    });
+  }
+
+  function openAIDialog() {
+    showDialogError("");
+    var preset = aiPreset && AI_PRESETS[aiPreset] ? aiPreset : "openai";
+    if (aiConfig) {
+      aiBaseUrl.value = aiConfig.baseUrl;
+      aiModel.value = aiConfig.model;
+      aiKey.value = aiConfig.apiKey;
+      aiMaxTokens.value = String(aiConfig.maxTokens || 16000);
+      markPreset(aiConfig.preset || "custom");
+    } else {
+      var selected = AI_PRESETS[preset] || AI_PRESETS.openai;
+      aiBaseUrl.value = selected.baseUrl;
+      aiModel.value = selected.model;
+      aiKey.value = "";
+      aiMaxTokens.value = "16000";
+      markPreset(preset);
+    }
+    aiDisconnect.hidden = !hasAI();
+    if (typeof aiDialog.showModal === "function") {
+      if (!aiDialog.open) aiDialog.showModal();
+    } else {
+      aiDialog.setAttribute("open", "");
+    }
+  }
+
+  function closeAIDialog() {
+    showDialogError("");
+    if (aiDialog.open) aiDialog.close();
+    else aiDialog.removeAttribute("open");
+  }
+
+  function validateAIConfig(baseUrl, model, key, maxTokens) {
+    if (!/^https?:\/\//i.test(baseUrl)) return "请填写以 https:// 开头的 API Base URL。";
+    if (/^http:\/\//i.test(baseUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(baseUrl)) {
+      return "除 localhost 调试外，请使用 HTTPS 地址，避免明文传输密钥。";
+    }
+    if (!model) return "请填写模型名称。";
+    if (!key) return "请填写 API Key。";
+    if (!Number.isFinite(maxTokens) || maxTokens < 1024 || maxTokens > 32000) return "最大输出 tokens 需在 1024–32000 之间。";
+    return "";
   }
 
   /* ───────────── Template picking, naming and colors (mirrors lib/demo.ts) ───────────── */
@@ -261,13 +404,16 @@
     if (!current || !current.code) return;
     try {
       window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify({
-        v: 1,
-        templateId: current.templateId,
+        v: 2,
+        engine: current.engine || "demo",
+        templateId: current.templateId || null,
+        icon: current.icon || null,
         name: current.name,
         palette: current.palette,
         prompt: current.prompt,
         messages: current.messages,
         data: current.data,
+        code: current.code,
       }));
     } catch (e) {}
     pulseSaved();
@@ -297,11 +443,15 @@
       var raw = window.localStorage.getItem(WORKSPACE_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.v || !byId[parsed.templateId]) return null;
-      var template = byId[parsed.templateId];
-      var name = sanitizeAppName(parsed.name, template.appName) || template.appName;
+      if (!parsed || !parsed.v) return null;
+      var template = parsed.templateId ? byId[parsed.templateId] : null;
+      var hasStoredCode = typeof parsed.code === "string" && parsed.code.length > 200 && parsed.code.length < 220000 && /<html[\s>]/i.test(parsed.code);
+      if (!template && !hasStoredCode) return null;
+      var engine = parsed.engine === "ai" || !template ? "ai" : "demo";
+      var fallbackName = template ? template.appName : "AI 应用";
+      var name = sanitizeAppName(parsed.name, fallbackName) || fallbackName;
       var paletteId = paletteById[parsed.palette] ? parsed.palette : "original";
-      var prompt = typeof parsed.prompt === "string" ? parsed.prompt.slice(0, 2000) : template.prompt;
+      var prompt = typeof parsed.prompt === "string" ? parsed.prompt.slice(0, 2000) : template ? template.prompt : "";
       var messages = Array.isArray(parsed.messages)
         ? parsed.messages.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }).slice(-40).map(function (m) {
             return { role: m.role, content: m.content.slice(0, 1800), features: Array.isArray(m.features) ? m.features.slice(0, 6) : undefined, hint: Boolean(m.hint) };
@@ -310,17 +460,20 @@
       if (!messages.length) {
         messages = [
           { role: "user", content: prompt },
-          { role: "assistant", content: "已经为「" + name + "」搭好第一版。你可以在右侧直接体验，所有操作都会保存在这个浏览器里。", features: template.features.slice() },
+          { role: "assistant", content: "已经为「" + name + "」搭好第一版。你可以在右侧直接体验，所有操作都会保存在这个浏览器里。", features: template ? template.features.slice() : ["真实交互", "浏览器本地保存", "可继续对话修改"] },
         ];
       }
+      var code = hasStoredCode ? parsed.code : renderTemplate(template, name, paletteId);
       return {
-        templateId: template.id,
+        engine: engine,
+        templateId: template ? template.id : null,
+        icon: template ? template.icon : (typeof parsed.icon === "string" && parsed.icon ? parsed.icon.slice(0, 8) : "✦"),
         name: name,
         palette: paletteId,
         prompt: prompt,
         messages: messages,
         data: cleanData(parsed.data) || {},
-        code: renderTemplate(template, name, paletteId),
+        code: code,
       };
     } catch (e) {
       return null;
@@ -362,13 +515,17 @@
         '<a class="tcta-link" href="#hero-composer" data-focus-prompt><span>回到输入框</span><span aria-hidden="true">↗</span></a>' +
       '</article>';
     templateGrid.innerHTML = cards;
-    suggestRow.innerHTML = [
-      "把主色换成海盐蓝",
-      "改名为「山茶小馆」",
-      "换成森林绿",
-    ].map(function (idea) {
+  }
+
+  function renderSuggestions() {
+    var ideas = hasAI()
+      ? ["让界面更活泼一点", "增加搜索或筛选功能", "优化手机端体验"]
+      : ["把主色换成海盐蓝", "改名为「山茶小馆」", "换成森林绿"];
+    var canFollow = Boolean(current && current.code) && !(current.engine === "ai" && !hasAI());
+    suggestRow.innerHTML = ideas.map(function (idea) {
       return '<button type="button" data-idea="' + escapeHtml(idea) + '">' + escapeHtml(idea) + '</button>';
     }).join("");
+    $$("#suggestRow button").forEach(function (button) { button.disabled = busy || !canFollow; });
   }
 
   function scrollToComposer() {
@@ -392,17 +549,18 @@
   }
 
   function setChatBusy(isBusy) {
-    followupEl.disabled = isBusy;
-    sendBtn.disabled = isBusy || followupEl.value.trim().length < 2;
+    var canFollow = Boolean(current && current.code) && !(current.engine === "ai" && !hasAI());
+    followupEl.disabled = isBusy || !canFollow;
+    sendBtn.disabled = isBusy || !canFollow || followupEl.value.trim().length < 2;
     newBtn.disabled = isBusy;
-    $$("#suggestRow button").forEach(function (button) { button.disabled = isBusy; });
+    $$("#suggestRow button").forEach(function (button) { button.disabled = isBusy || !canFollow; });
   }
 
   function updateStudioHeader() {
     if (!current) return;
-    var t = byId[current.templateId];
+    var t = current.templateId ? byId[current.templateId] : null;
     studioName.textContent = current.name;
-    studioIcon.textContent = t.icon;
+    studioIcon.textContent = current.icon || (t ? t.icon : "✦");
     document.title = current.name + " · Forma 在线试玩";
   }
 
@@ -457,9 +615,9 @@
     card.setAttribute("aria-live", "polite");
     if (kind === "initial") {
       var small = document.createElement("small");
-      small.textContent = "BUILDING FIRST DRAFT";
+      small.textContent = busyIsAI ? "AI · BUILDING FIRST DRAFT" : "BUILDING FIRST DRAFT";
       var title = document.createElement("h3");
-      title.textContent = "正在把想法变成第一版";
+      title.textContent = busyIsAI ? "真实 AI 正在搭建第一版" : "正在把想法变成第一版";
       var ol = document.createElement("ol");
       ol.className = "gen-steps";
       STAGES.forEach(function (stage, index) {
@@ -473,19 +631,19 @@
       });
       var detail = document.createElement("div");
       detail.className = "gen-detail";
-      detail.textContent = STAGES[Math.min(busyStep, STAGES.length - 1)].detail;
+      detail.textContent = busyDetail || STAGES[Math.min(busyStep, STAGES.length - 1)].detail;
       card.appendChild(small);
       card.appendChild(title);
       card.appendChild(ol);
       card.appendChild(detail);
     } else {
       var small2 = document.createElement("small");
-      small2.textContent = "REVISING LOCAL PREVIEW";
+      small2.textContent = busyIsAI ? "AI · REVISING APP" : "REVISING LOCAL PREVIEW";
       var title2 = document.createElement("h3");
-      title2.textContent = "正在把这轮修改写进应用";
+      title2.textContent = busyIsAI ? "真实 AI 正在修改这个应用" : "正在把这轮修改写进应用";
       var detail2 = document.createElement("div");
       detail2.className = "gen-detail";
-      detail2.textContent = "正在更新名称与主题，并保留现有应用数据…";
+      detail2.textContent = busyDetail || "正在更新名称与主题，并保留现有应用数据…";
       card.appendChild(small2);
       card.appendChild(title2);
       card.appendChild(detail2);
@@ -522,27 +680,46 @@
     });
   }
 
-  function updateSkeleton(kind, step) {
+  function updateSkeleton(kind, step, detail) {
     if (kind === "initial") {
-      stageTitle.textContent = "正在搭建第一版";
-      stageDetail.textContent = STAGES[Math.min(step, STAGES.length - 1)].detail;
+      stageTitle.textContent = busyIsAI ? "真实 AI 正在搭建第一版" : "正在搭建第一版";
+      stageDetail.textContent = detail || STAGES[Math.min(step, STAGES.length - 1)].detail;
     } else {
-      stageTitle.textContent = "正在更新应用";
-      stageDetail.textContent = "正在写入名称与主题，并保留现有数据…";
+      stageTitle.textContent = busyIsAI ? "真实 AI 正在修改应用" : "正在更新应用";
+      stageDetail.textContent = detail || "正在写入名称与主题，并保留现有数据…";
     }
   }
 
   function showSkeleton(kind) {
     skeleton.hidden = false;
     stageWrap.hidden = true;
+    previewError.hidden = true;
     updateSkeleton(kind, 0);
   }
 
   function mountPreview() {
     if (!current || !current.code) return;
     skeleton.hidden = true;
+    previewError.hidden = true;
     stageWrap.hidden = false;
-    previewFrame.srcdoc = buildPreviewDocument(current.code, current.data);
+    // Reading layout before navigation makes sure a reused srcdoc iframe is
+    // laid out at its real size after being hidden behind the skeleton.
+    // Without this, Chromium can keep the new document at a 0×0 layout box
+    // (blank preview) after an AI edit.
+    previewFrame.getBoundingClientRect();
+    var code = current.code;
+    var data = current.data;
+    window.requestAnimationFrame(function () {
+      if (!current || current.code !== code) return;
+      previewFrame.srcdoc = buildPreviewDocument(code, data);
+    });
+  }
+
+  function showPreviewError(message) {
+    skeleton.hidden = true;
+    stageWrap.hidden = true;
+    previewError.hidden = false;
+    previewErrorText.textContent = message || "模型调用没有成功，请查看左侧对话中的提示。";
   }
 
   function lineCount(code) {
@@ -611,6 +788,255 @@
     window.requestAnimationFrame(function () { chatScroll.scrollTop = chatScroll.scrollHeight; });
   }
 
+  /* ───────────── Browser-side BYOK AI pipeline (plan → code → validate → repair) ───────────── */
+
+  var AI_DESIGN_SYSTEM = `You are the product engineer inside Forma, an AI app studio. You build complete, polished, genuinely usable web apps as ONE self-contained HTML document.
+
+Hard requirements for every output:
+1. Output ONLY the complete HTML document. No markdown fences, no prose before or after. Start with <!doctype html> and end with </html>. Use Chinese for the UI unless the user clearly requests another language.
+2. Everything must be inline: CSS in <style>, JavaScript in <script>, visuals with inline SVG / CSS / Unicode / safe data URIs. No external scripts, stylesheets, frameworks, fonts or remote dependencies. Do not call fetch, XMLHttpRequest, WebSocket, EventSource, navigator.sendBeacon, dynamic import(), or any network API. The preview uses a strict Content-Security-Policy.
+3. Persist all user-created data with localStorage (single JSON key, e.g. "forma:app:v1"): load with try/catch and defaults; save on every mutation. Never use window.parent, postMessage, cookies, IndexedDB or server code. Never navigate away; use in-page state and overlays.
+4. Build a real product, not a landing-page mock or feature list. Implement the core workflow end-to-end with meaningful interactions, sensible empty states, visible feedback and persistence across reloads. No dead buttons or placeholder links.
+5. Make it beautiful and intentional: a distinct visual direction that fits the brief, clear typography (system Chinese fonts), generous spacing, strong contrast, restrained color and purposeful motion. Avoid generic purple gradients, default bootstrap look and emoji overload.
+6. Responsive from 360px to 1440px with no horizontal overflow. Use semantic HTML, real buttons/labels/inputs, visible focus states, keyboard support and accessible names. Escape user-entered text before inserting it into innerHTML. Use an inline toast or status region, never alert/confirm/prompt.
+7. Include realistic default content so the first view is compelling. Do not include any "AI generated", "demo", "template" or meta commentary inside the app.
+8. Return the complete document every time, even for small edits. Use classic inline scripts (no imports or top-level await).`;
+
+  var AI_PLAN_SYSTEM = 'You are a senior product manager planning a small web app. Return strict JSON only, no markdown. The JSON schema is: {"name": string (2-20 chars, a concrete app/brand name), "description": string (<=60 Chinese chars), "icon": string (one emoji or simple symbol), "summary": string (one or two Chinese sentences describing what was built and the key thing to try), "features": string[] (3-5 very short Chinese feature names)}. Do not wrap the JSON in a code fence.';
+
+  function truncateText(value, max) {
+    var text = String(value || "").replace(/\s+/g, " ").trim();
+    return text.length > max ? text.slice(0, max - 1) + "…" : text;
+  }
+
+  function stripCodeFences(input) {
+    var value = String(input || "").trim();
+    var fenced = value.match(/^```(?:html|HTML)?\s*([\s\S]*?)\s*```$/);
+    if (fenced) value = fenced[1].trim();
+    var start = value.search(/<!doctype\s+html|<html[\s>]/i);
+    if (start > 0) value = value.slice(start);
+    var closing = value.toLowerCase().lastIndexOf("</html>");
+    if (closing !== -1) value = value.slice(0, closing + 7);
+    return value.trim();
+  }
+
+  function validateGeneratedHtml(html) {
+    var problems = [];
+    if (html.length < 700) problems.push("文档过短，可能没有生成完整应用");
+    if (html.length > 150000) problems.push("文档超过 150 KB，请在保持功能的前提下去掉冗余代码");
+    if (!/<!doctype\s+html/i.test(html)) problems.push("缺少 <!doctype html>");
+    if (!/<html[\s>]/i.test(html) || !/<\/html>\s*$/i.test(html)) problems.push("缺少完整的 <html>…</html> 结构");
+    if (!/<head[\s>]/i.test(html) || !/<body[\s>]/i.test(html)) problems.push("缺少 <head> 或 <body>");
+    if (!/<script[\s>]/i.test(html)) problems.push("没有内联 JavaScript，应用不可交互");
+    if (!/localStorage\s*\.\s*(getItem|setItem)/.test(html)) problems.push("没有使用 localStorage 持久化数据");
+    if (/<script[^>]+\bsrc\s*=/i.test(html)) problems.push("禁止外部脚本，请把所有 JavaScript 内联");
+    if (/<link[^>]+rel\s*=\s*["']?stylesheet/i.test(html)) problems.push("禁止外部样式表，请把 CSS 内联");
+    if (/@import\s+(?:url\()?["']?https?:/i.test(html)) problems.push("CSS 中禁止远程 @import");
+    var forbidden = [[/\bfetch\s*\(/, "fetch"], [/\bXMLHttpRequest\b/, "XMLHttpRequest"], [/\bnew\s+WebSocket\b/, "WebSocket"], [/\bEventSource\b/, "EventSource"], [/\bsendBeacon\s*\(/, "sendBeacon"], [/\bimport\s*\(/, "dynamic import()"]];
+    forbidden.forEach(function (pair) { if (pair[0].test(html)) problems.push("禁止网络请求：" + pair[1]); });
+    if (/\bwindow\.(parent|top)\b/.test(html) || /\bparent\.postMessage\b/.test(html)) problems.push("不要访问 window.parent 或调用 postMessage，存储同步由平台处理");
+    var scripts = [];
+    var regex = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+    var match;
+    while ((match = regex.exec(html)) !== null) {
+      var openTag = match[0].slice(0, match[0].indexOf(">") + 1);
+      var typeMatch = openTag.match(/\btype\s*=\s*["']?([^"'\s>]+)/i);
+      var type = typeMatch ? typeMatch[1].toLowerCase() : "";
+      if (type && type !== "text/javascript" && type !== "application/javascript" && type !== "module") continue;
+      if (match[1].trim()) scripts.push(match[1]);
+    }
+    if (!scripts.length) problems.push("没有可执行的内联脚本");
+    scripts.forEach(function (script, index) {
+      try {
+        // Compile only; nothing from the generated document executes here.
+        new Function(script);
+      } catch (error) {
+        problems.push("第 " + (index + 1) + " 段内联脚本存在语法错误：" + truncateText(error.message || "未知语法错误", 140));
+      }
+    });
+    return problems;
+  }
+
+  function aiEndpoint() {
+    var base = String(aiConfig.baseUrl || "").replace(/\/+$/, "");
+    return /\/chat\/completions$/i.test(base) ? base : base + "/chat/completions";
+  }
+
+  function aiHttpError(status, detail) {
+    if (status === 401 || status === 403) return "模型服务鉴权失败，请检查 API Key 是否正确、是否有权访问该模型。";
+    if (status === 404) return "模型或接口地址不可用，请检查 API Base URL 与模型名是否匹配。";
+    if (status === 429) return "模型服务当前繁忙或触发了频率限制，请稍后重试。";
+    return "模型服务返回错误（HTTP " + status + "）" + (detail ? "：" + truncateText(String(detail).replace(/<[^>]+>/g, " "), 200) : "");
+  }
+
+  function extractModelContent(payload) {
+    var choice = payload && payload.choices && payload.choices[0];
+    var message = choice && choice.message;
+    if (message && typeof message.content === "string") return message.content;
+    if (message && Array.isArray(message.content)) {
+      return message.content.map(function (part) { return part && typeof part.text === "string" ? part.text : ""; }).join("");
+    }
+    if (choice && typeof choice.text === "string") return choice.text;
+    return "";
+  }
+
+  async function aiCompletion(messages, options) {
+    if (!hasAI()) throw new Error("还没有配置真实 AI。");
+    var opts = options || {};
+    var maxTokens = opts.maxTokens || aiConfig.maxTokens || 16000;
+    var timeoutMs = opts.timeoutMs || 240000;
+    var body = { model: aiConfig.model, messages: messages, max_tokens: maxTokens };
+    var temperature = opts.temperature === undefined ? 0.55 : opts.temperature;
+    if (temperature !== null && temperature !== undefined) body.temperature = temperature;
+    var url = aiEndpoint();
+
+    async function send(payload) {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+      try {
+        var response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + aiConfig.apiKey },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        return { response: response, text: await response.text() };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    try {
+      var result = await send(body);
+      if (result.response.status === 400) {
+        var detail = result.text || "";
+        var changed = false;
+        if (/temperature/i.test(detail) && /(unsupported|not supported|does not support)/i.test(detail)) {
+          delete body.temperature;
+          changed = true;
+        } else if (/max_tokens/.test(detail) && /max_completion_tokens/.test(detail)) {
+          delete body.max_tokens;
+          body.max_completion_tokens = maxTokens;
+          changed = true;
+        }
+        if (changed) result = await send(body);
+      }
+      if (!result.response.ok) throw new Error(aiHttpError(result.response.status, result.text));
+      var payload;
+      try { payload = JSON.parse(result.text); } catch (e) { throw new Error("模型服务返回了无法解析的响应，请稍后重试。"); }
+      var content = extractModelContent(payload).trim();
+      if (!content) throw new Error("模型没有返回内容，可能是响应被截断；请调大「最大输出 tokens」或换一个模型。");
+      return content;
+    } catch (error) {
+      if (/模型服务|模型没有返回|还没有配置/.test(error.message || "")) throw error;
+      if (error.name === "AbortError") throw new Error("模型响应超时（" + Math.round(timeoutMs / 1000) + " 秒），请稍后重试或换一个更快的模型。");
+      throw new Error("无法连接模型服务。可能是网络问题，或该服务不允许浏览器跨域（CORS）；也可以改用完整全栈版。" + (error.message ? "（" + error.message + "）" : ""));
+    }
+  }
+
+  function parseAIPlan(raw) {
+    var text = String(raw || "").trim();
+    var fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced) text = fenced[1];
+    var start = text.indexOf("{");
+    var end = text.lastIndexOf("}");
+    if (start === -1 || end <= start) return null;
+    try {
+      var value = JSON.parse(text.slice(start, end + 1));
+      var name = sanitizeAppName(value.name, "");
+      if (!name) return null;
+      var features = Array.isArray(value.features)
+        ? value.features.filter(function (item) { return typeof item === "string"; }).map(function (item) { return truncateText(item, 26); }).filter(Boolean).slice(0, 5)
+        : [];
+      return {
+        name: name,
+        description: truncateText(value.description || "", 90) || "根据你的想法生成的交互应用",
+        icon: typeof value.icon === "string" && value.icon.trim() ? Array.from(value.icon.trim()).slice(0, 2).join("") : "✦",
+        summary: truncateText(value.summary || "", 220) || "第一版已经生成完毕，可以在右侧直接体验。所有操作都会保存在当前浏览器里。",
+        features: features.length ? features : ["真实交互", "浏览器本地保存", "响应式布局"],
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function fallbackAIPlan(input) {
+    var requested = extractRequestedName(input);
+    var first = String(input).split(/[，。,.!?\n]/)[0] || input;
+    var cleaned = sanitizeAppName(first.replace(/^帮我做(?:一个|一款)|^做一个|^创建|^生成/g, ""), "");
+    return {
+      name: requested || cleaned || "AI 灵感应用",
+      description: truncateText(input, 70),
+      icon: "✦",
+      summary: "第一版已经生成完毕，可以在右侧直接体验。所有操作都会保存在当前浏览器里。",
+      features: ["真实交互", "浏览器本地保存", "响应式布局"],
+    };
+  }
+
+  function aiPlanMessages(input) {
+    return [
+      { role: "system", content: AI_PLAN_SYSTEM },
+      { role: "user", content: "用户想做：\n" + input + "\n\n请只输出规划 JSON。" },
+    ];
+  }
+
+  function aiBuildMessages(input, plan) {
+    return [
+      { role: "system", content: AI_DESIGN_SYSTEM },
+      { role: "user", content: "用户需求：\n" + input + "\n\n产品规划（供参考）：\n" + JSON.stringify(plan, null, 2) + "\n\n请现在构建这个完整应用。直接输出 HTML 文档。" },
+    ];
+  }
+
+  function aiEditMessages(app, input) {
+    return [
+      { role: "system", content: AI_DESIGN_SYSTEM },
+      { role: "user", content: "现有应用名为「" + app.name + "」，最初的需求是：\n" + app.prompt + "\n\n请在这个现有 HTML 的基础上按新要求修改。保持原有 localStorage 数据键和数据结构尽量兼容，保留未被要求改动的功能与设计质量。\n\n新要求：\n" + input + "\n\n请输出修改后的完整 HTML 文档。" },
+      { role: "assistant", content: app.code },
+      { role: "user", content: "请应用上面的修改，输出完整的最新 HTML 文档。" },
+    ];
+  }
+
+  async function generateAICodeWithRepair(baseMessages, onStage) {
+    var conversation = baseMessages.slice();
+    var lastCode = "";
+    var lastProblems = [];
+    for (var attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt > 0) {
+        onStage(2, attempt === 1 ? "发现需要修正的细节，AI 正在自动修复" : "再次检查并修正 AI 输出");
+        conversation.push({ role: "assistant", content: lastCode });
+        conversation.push({
+          role: "user",
+          content: "上面的 HTML 没通过静态检查：\n- " + lastProblems.join("\n- ") + "\n\n请修复全部问题后，重新输出完整、可运行的 HTML 文档。只输出文档本身，不要解释，不要使用 markdown 代码围栏。",
+        });
+      }
+      var raw = await aiCompletion(conversation, {
+        maxTokens: aiConfig.maxTokens || 16000,
+        temperature: attempt === 0 ? 0.55 : 0.2,
+        timeoutMs: 240000,
+      });
+      var code = stripCodeFences(raw);
+      lastCode = code;
+      onStage(3, attempt === 0 ? "正在检查脚本语法、依赖与持久化逻辑" : "正在复查修复后的完整应用");
+      var problems = validateGeneratedHtml(code);
+      if (!problems.length) return code;
+      lastProblems = problems;
+      if (attempt === 2) throw new Error("模型生成的 HTML 没有通过校验：" + lastProblems.join("；") + "。可以重试这次生成。");
+    }
+    throw new Error("模型生成的 HTML 没有通过校验，请重试。");
+  }
+
+  async function generateWithAI(input, onStage) {
+    onStage(0, "正在请 " + aiConfig.model + " 理解你的需求…");
+    var plan = null;
+    var planRaw = await aiCompletion(aiPlanMessages(input), { maxTokens: 900, temperature: 0.35, timeoutMs: 60000 });
+    plan = parseAIPlan(planRaw);
+    if (!plan) plan = fallbackAIPlan(input);
+    onStage(1, "AI 已规划「" + plan.name + "」的页面结构与数据模型");
+    onStage(2, "正在由 " + aiConfig.model + " 编写界面、交互与持久化逻辑");
+    var code = await generateAICodeWithRepair(aiBuildMessages(input, plan), onStage);
+    return { name: plan.name, description: plan.description, icon: plan.icon, summary: plan.summary, features: plan.features, code: code };
+  }
+
   /* ───────────── Generation and follow-up ───────────── */
 
   async function startGeneration(rawPrompt) {
@@ -625,6 +1051,12 @@
     }
     if (prompt.length > 2000) prompt = prompt.slice(0, 2000);
 
+    if (hasAI()) {
+      await startAIGeneration(prompt);
+      return;
+    }
+
+    busyIsAI = false;
     var template = chooseTemplate(prompt);
     var name = extractRequestedName(prompt) || template.appName;
     name = sanitizeAppName(name, template.appName) || template.appName;
@@ -634,8 +1066,11 @@
     busy = true;
     busyKind = "initial";
     busyStep = 0;
+    busyDetail = STAGES[0].detail;
     current = {
+      engine: "demo",
       templateId: template.id,
+      icon: template.icon,
       name: name,
       palette: palette ? palette.id : "original",
       prompt: prompt,
@@ -658,6 +1093,7 @@
     for (var step = 0; step < STAGES.length; step += 1) {
       if (myToken !== token) return;
       busyStep = step;
+      busyDetail = STAGES[step].detail;
       renderChat();
       updateSkeleton("initial", step);
       await sleep(step === STAGES.length - 1 ? 230 : 270);
@@ -672,17 +1108,174 @@
     });
     busy = false;
     busyKind = null;
+    busyDetail = "";
     promptEl.disabled = false;
     setComposerBusy(false);
     setChatBusy(false);
     renderChat();
     updateStudioHeader();
+    refreshEngineUI();
     updateCodePanel();
     updateDataPanel();
     mountPreview();
     saveWorkspace();
     setTab("preview");
     scrollChatBottom();
+  }
+
+  async function startAIGeneration(prompt) {
+    var myToken = ++token;
+    busy = true;
+    busyKind = "initial";
+    busyStep = 0;
+    busyIsAI = true;
+    busyDetail = "正在检查 " + aiConfig.model + " 的连接设置…";
+    current = {
+      engine: "ai",
+      templateId: null,
+      icon: "✦",
+      name: "AI 正在想名字…",
+      palette: "original",
+      prompt: prompt,
+      messages: [{ role: "user", content: prompt }],
+      data: {},
+      code: "",
+    };
+    clearWorkspace();
+    setComposerBusy(true);
+    setChatBusy(true);
+    promptEl.disabled = true;
+    setTab("preview");
+    setView("desktop");
+    updateStudioHeader();
+    refreshEngineUI();
+    openStudio(true);
+    renderChat();
+    showSkeleton("initial");
+    resetPill();
+    renderSuggestions();
+
+    try {
+      var result = await generateWithAI(prompt, function (step, detail) {
+        if (myToken !== token) return;
+        busyStep = step;
+        busyDetail = detail || "";
+        updateSkeleton("initial", step, busyDetail);
+        renderChat();
+      });
+      if (myToken !== token) return;
+      current.name = result.name;
+      current.description = result.description;
+      current.icon = result.icon;
+      current.code = result.code;
+      current.messages.push({ role: "assistant", content: result.summary, features: result.features });
+      busy = false;
+      busyKind = null;
+      busyIsAI = false;
+      busyDetail = "";
+      promptEl.disabled = false;
+      setComposerBusy(false);
+      setChatBusy(false);
+      renderChat();
+      updateStudioHeader();
+      refreshEngineUI();
+      updateCodePanel();
+      updateDataPanel();
+      mountPreview();
+      saveWorkspace();
+      setTab("preview");
+      scrollChatBottom();
+      showToast("真实 AI 已生成第一版");
+    } catch (error) {
+      if (myToken !== token) return;
+      busy = false;
+      busyKind = null;
+      busyIsAI = false;
+      busyDetail = "";
+      promptEl.disabled = false;
+      current.messages.push({
+        role: "assistant",
+        hint: true,
+        content: "这次 AI 生成没有完成：" + (error.message || "未知错误") + " 请点击右上角「AI 已连接 / 演示引擎」检查设置，或点击「新建应用」回到输入框重试。",
+      });
+      setComposerBusy(false);
+      setChatBusy(false);
+      followupEl.disabled = true;
+      sendBtn.disabled = true;
+      $$("#suggestRow button").forEach(function (button) { button.disabled = true; });
+      renderChat();
+      updateStudioHeader();
+      refreshEngineUI();
+      showPreviewError(error.message || "模型调用没有成功，请查看左侧提示。");
+      scrollChatBottom();
+    }
+  }
+
+  async function applyFollowupAI(text) {
+    var myToken = ++token;
+    current.messages.push({ role: "user", content: text });
+    busy = true;
+    busyKind = "update";
+    busyIsAI = true;
+    busyDetail = "AI 正在阅读现有代码与修改要求…";
+    setChatBusy(true);
+    renderChat();
+    showSkeleton("update");
+    resetPill();
+    renderSuggestions();
+
+    try {
+      var code = await generateAICodeWithRepair(aiEditMessages(current, text), function (step, detail) {
+        if (myToken !== token) return;
+        busyDetail = detail || "";
+        updateSkeleton("update", 1, busyDetail);
+        renderChat();
+      });
+      if (myToken !== token) return;
+      var requestedName = extractRequestedName(text);
+      current.engine = "ai";
+      current.templateId = null;
+      current.code = code;
+      current.icon = current.icon || "✦";
+      if (requestedName) current.name = requestedName;
+      current.messages.push({
+        role: "assistant",
+        content: "真实 AI 已按你的要求完成修改，并保存到浏览器。改动已同步到右侧预览，原有数据会在结构兼容时继续保留。",
+        features: [truncateText(text, 32), "代码已通过静态校验", "支持继续对话修改"],
+      });
+      busy = false;
+      busyKind = null;
+      busyIsAI = false;
+      busyDetail = "";
+      setChatBusy(false);
+      renderChat();
+      updateStudioHeader();
+      refreshEngineUI();
+      updateCodePanel();
+      updateDataPanel();
+      mountPreview();
+      saveWorkspace();
+      setTab("preview");
+      scrollChatBottom();
+      showToast("AI 已更新应用，原有数据尽量保留");
+    } catch (error) {
+      if (myToken !== token) return;
+      busy = false;
+      busyKind = null;
+      busyIsAI = false;
+      busyDetail = "";
+      current.messages.push({
+        role: "assistant",
+        hint: true,
+        content: "这次 AI 修改没有完成：" + (error.message || "未知错误") + " 当前应用仍保持修改前的版本，可以稍后重试。",
+      });
+      setChatBusy(false);
+      renderChat();
+      refreshEngineUI();
+      mountPreview();
+      saveWorkspace();
+      scrollChatBottom();
+    }
   }
 
   async function applyFollowup(rawText) {
@@ -698,6 +1291,25 @@
     followCount.textContent = "0/1500";
     autoGrow(followupEl, 108);
 
+    if (hasAI()) {
+      await applyFollowupAI(text);
+      return;
+    }
+
+    if (current.engine === "ai") {
+      current.messages.push({ role: "user", content: text });
+      current.messages.push({
+        role: "assistant",
+        hint: true,
+        content: "这个应用由真实 AI 生成。当前没有连接模型；请点击右上角「演示引擎」重新填写 API Key 后再继续修改。你也可以继续预览和重置数据。",
+      });
+      saveWorkspace();
+      renderChat();
+      refreshEngineUI();
+      return;
+    }
+
+    busyIsAI = false;
     var template = byId[current.templateId];
     var requestedName = extractRequestedName(text);
     var palette = findPalette(text);
@@ -720,6 +1332,7 @@
     current.messages.push({ role: "user", content: text });
     busy = true;
     busyKind = "update";
+    busyDetail = "正在更新名称与主题，并保留现有数据…";
     setChatBusy(true);
     renderChat();
     showSkeleton("update");
@@ -745,6 +1358,7 @@
     });
     busy = false;
     busyKind = null;
+    busyDetail = "";
     setChatBusy(false);
     renderChat();
     updateStudioHeader();
@@ -762,18 +1376,17 @@
     token += 1;
     current = null;
     busyKind = null;
+    busyIsAI = false;
+    busyDetail = "";
     followupEl.value = "";
     followCount.textContent = "0/1500";
     clearWorkspace();
     resetPill();
+    refreshEngineUI();
     closeStudio();
     window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
     setTimeout(function () { promptEl.focus({ preventScroll: true }); }, reducedMotion() ? 40 : 450);
     document.title = "Forma · 在线试玩 — 把一句想法，变成能用的应用";
-  }
-
-  function handleNameInputOnBlur() {
-    // Reserved for a future inline rename control; name changes go through chat.
   }
 
   /* ───────────── Preview bridge messages & parent data ───────────── */
@@ -912,6 +1525,61 @@
     showToast("应用数据已重置为初始状态");
   });
 
+  aiToggle.addEventListener("click", openAIDialog);
+  heroEngineNote.addEventListener("click", openAIDialog);
+  aiDialogClose.addEventListener("click", closeAIDialog);
+  aiDialog.addEventListener("close", function () { showDialogError(""); });
+  aiDialog.addEventListener("click", function (event) {
+    if (event.target !== aiDialog) return;
+    var rect = aiDialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+      closeAIDialog();
+    }
+  });
+  $$("[data-ai-preset]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var name = button.getAttribute("data-ai-preset");
+      var preset = AI_PRESETS[name];
+      if (!preset) return;
+      markPreset(name);
+      if (name !== "custom") {
+        aiBaseUrl.value = preset.baseUrl;
+        aiModel.value = preset.model;
+      }
+      showDialogError("");
+    });
+  });
+  aiForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var base = aiBaseUrl.value.trim().replace(/\/+$/, "");
+    var model = aiModel.value.trim();
+    var key = aiKey.value.trim();
+    var maxTokens = Number(aiMaxTokens.value);
+    var error = validateAIConfig(base, model, key, maxTokens);
+    if (error) {
+      showDialogError(error);
+      return;
+    }
+    aiConfig = {
+      baseUrl: base,
+      model: model,
+      apiKey: key,
+      maxTokens: Math.min(Math.max(maxTokens, 1024), 32000),
+      preset: aiPreset || "custom",
+    };
+    persistAIConfig();
+    refreshEngineUI();
+    closeAIDialog();
+    showToast("真实 AI 已启用：下一次生成与修改将使用 " + model);
+  });
+  aiDisconnect.addEventListener("click", function () {
+    aiConfig = null;
+    persistAIConfig();
+    refreshEngineUI();
+    closeAIDialog();
+    showToast("已断开真实 AI，回到演示引擎");
+  });
+
   window.addEventListener("pagehide", function () {
     // The iframe bridge also delivers a final snapshot via its pagehide event.
   });
@@ -919,7 +1587,9 @@
   /* ───────────── Boot ───────────── */
 
   function boot() {
+    loadAIConfig();
     renderTemplates();
+    refreshEngineUI();
     var saved = loadWorkspace();
     if (saved) {
       current = saved;
@@ -933,6 +1603,7 @@
       setView("desktop");
       setChatBusy(false);
       resetPill();
+      refreshEngineUI();
       openStudio(false);
       // Let layout settle so the restored iframe gets its real desktop width
       // before the app's responsive JS runs.

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, static checks & browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript + template checks
+        run: npm run check
+
+      - name: Production build
+        run: npm run build
+
+      - name: Static playground E2E
+        run: npm run test:static
+
+      - name: Browser-side BYOK AI E2E
+        run: npm run test:ai:browser
+
+      - name: Start demo server
+        run: |
+          npm run start -- -p 3000 > /tmp/forma-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/status; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/forma-server.log
+          exit 1
+
+      - name: Demo engine full-stack E2E
+        run: npm run test:e2e
+
+      - name: AI provider pipeline E2E (local mock)
+        run: npm run test:ai

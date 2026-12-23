@@ -31,6 +31,9 @@
         <a id="studioNav" href="#studio" hidden>当前工作台</a>
         <a href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">完整源码 ↗</a>
       </nav>
+      <button class="ai-toggle" id="aiToggle" type="button" title="管理在线试玩的生成引擎">
+        <i aria-hidden="true"></i><span id="aiToggleLabel">演示引擎</span>
+      </button>
       <a class="nav-cta" href="#hero-composer">立即体验 <span aria-hidden="true">→</span></a>
     </div>
   </header>
@@ -51,13 +54,18 @@
             <label for="prompt" class="sr-only">描述你想做的应用</label>
             <textarea id="prompt" rows="4" maxlength="2000" placeholder="例如：做一个周末快闪活动的报名页，能展示场次、收集报名，还能生成电子票…"></textarea>
             <div class="composer-foot">
-              <span class="composer-hint"><span class="spark">✦</span> 选一个模板，或者直接写下想法</span>
+              <span class="composer-hint"><span class="spark">✦</span><span id="composerHintText">选一个模板，或者直接写下想法</span></span>
               <button class="generate-btn" id="generateBtn" type="button"><span id="generateLabel">开始生成</span><span class="arrow" aria-hidden="true">↗</span></button>
             </div>
           </div>
           <p class="composer-error" id="composerError" role="alert" hidden></p>
           <div class="under-note"><span>无需注册</span><i></i><span>数据保存在浏览器</span><i></i><span>真实可交互预览</span></div>
         </div>
+
+        <button class="engine-note" id="heroEngineNote" type="button">
+          <span class="spark" aria-hidden="true">✦</span>
+          <span id="heroEngineText">当前由演示引擎驱动 · 接入真实 AI →</span>
+        </button>
 
         <div class="idea-row" aria-label="灵感示例">
           <span>试试：</span>
@@ -133,7 +141,7 @@
         <div class="about-main">
           <span class="section-kicker">ABOUT THIS PLAYGROUND</span>
           <h2 id="about-title">这是稳定的在线试玩版。<br>完整实现，在 GitHub。</h2>
-          <p>这个页面把 Forma 的演示引擎搬进了浏览器：生成、真实交互预览、修改名称与主色、浏览器内持久化，都可以直接体验。它不连接后端，也不调用真实 AI。</p>
+          <p>这个页面把 Forma 搬进了浏览器：生成、真实交互预览、修改名称与主色、浏览器内持久化，都可以直接体验。默认是 7 套内置模板的演示引擎；点右上角「演示引擎」，填入你自己的 OpenAI 兼容 Key，就能在浏览器里调用真实 AI 生成与修改任意应用。</p>
           <div class="about-actions">
             <a class="btn-dark" href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">查看全栈源码 <span aria-hidden="true">↗</span></a>
             <a class="btn-ghost" href="#hero">回到试玩</a>
@@ -141,8 +149,8 @@
         </div>
         <ul class="about-list">
           <li><span class="list-mark">01</span><div><b>完整全栈版</b><p>Next.js + SQLite、服务端持久化、对话修改、版本回退、一键公开发布，以及 OpenAI 兼容模型的规划 → 生成 → 校验 → 修复循环。</p></div></li>
-          <li><span class="list-mark">02</span><div><b>这个在线试玩版</b><p>纯前端演示引擎，应用运行在 sandbox iframe 中，数据只存放在当前浏览器的 localStorage。换一个浏览器或设备，数据不会跟随。</p></div></li>
-          <li><span class="list-mark">03</span><div><b>要生成任意应用？</b><p>克隆源码，配置任意 OpenAI 兼容模型的 API Key 即可。仓库还提供 Docker 镜像与部署说明。</p></div></li>
+          <li><span class="list-mark">02</span><div><b>这个在线试玩版</b><p>应用运行在 sandbox iframe 中，工作区与数据只存放在当前浏览器的 localStorage。使用真实 AI 时，Key 只存在当前标签页的 sessionStorage，并直接从浏览器发送给你选择的模型服务；关闭标签页后需要重新填写。</p></div></li>
+          <li><span class="list-mark">03</span><div><b>完整全栈版</b><p>还提供服务端 SQLite 持久化、版本历史与回退、一键公开发布。克隆源码、配置模型 Key，或按仓库里的 Dockerfile 部署即可。</p></div></li>
         </ul>
       </div>
     </section>
@@ -164,7 +172,7 @@
           <aside class="chat-pane" aria-label="与 Forma 智能体对话">
             <div class="chat-head">
               <span class="agent-avatar">✦</span>
-              <div><b>Forma 智能体</b><small>演示引擎 · 浏览器本地运行</small></div>
+              <div><b>Forma 智能体</b><small id="agentSub">演示引擎 · 浏览器本地运行</small></div>
             </div>
             <div class="chat-scroll" id="chatScroll" aria-live="polite"></div>
             <div class="chat-bottom">
@@ -216,6 +224,12 @@
                     <iframe id="previewFrame" title="生成应用的实时预览" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"></iframe>
                   </div>
                 </div>
+                <div class="preview-error" id="previewError" hidden>
+                  <span class="preview-error-mark" aria-hidden="true">!</span>
+                  <h3>这次没有生成完成</h3>
+                  <p id="previewErrorText"></p>
+                  <p>回到左侧查看提示、重新连接模型，或点击上方「新建应用」再试。</p>
+                </div>
               </div>
 
               <div class="work-panel code-panel" data-panel="code" hidden>
@@ -263,6 +277,48 @@
       <p class="footer-meta">浏览器内试玩版 · 数据只保存在当前浏览器 · <a href="https://github.com/rushansishui/forma-ai-app-studio" target="_blank" rel="noopener">GitHub 源码 ↗</a></p>
     </div>
   </footer>
+
+  <dialog class="ai-dialog" id="aiDialog" aria-labelledby="aiDialogTitle">
+    <div class="ai-dialog-inner">
+      <button class="ai-dialog-close" id="aiDialogClose" type="button" aria-label="关闭 AI 设置">×</button>
+      <span class="section-kicker">BRING YOUR OWN KEY</span>
+      <h2 id="aiDialogTitle">接入真实 AI，生成任意应用。</h2>
+      <p class="ai-dialog-lead">填入任意 OpenAI Chat Completions 兼容服务，就能用真实模型生成与修改应用。密钥只存在当前标签页的 sessionStorage，由浏览器直接发送到你填写的服务，不经过 Forma 或 GitHub；关闭标签页后需要重新填写。</p>
+      <div class="ai-presets" aria-label="服务商预设">
+        <button type="button" data-ai-preset="openai">OpenAI</button>
+        <button type="button" data-ai-preset="deepseek">DeepSeek</button>
+        <button type="button" data-ai-preset="openrouter">OpenRouter</button>
+        <button type="button" data-ai-preset="custom">自定义</button>
+      </div>
+      <form id="aiForm" novalidate>
+        <label class="ai-field">
+          <span>API Base URL</span>
+          <input id="aiBaseUrl" type="url" inputmode="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="ai-field-row">
+          <label class="ai-field">
+            <span>模型</span>
+            <input id="aiModel" type="text" placeholder="gpt-4.1-mini" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="ai-field ai-field-small">
+            <span>最大输出 tokens</span>
+            <input id="aiMaxTokens" type="number" min="1024" max="32000" step="512" value="16000" inputmode="numeric">
+          </label>
+        </div>
+        <label class="ai-field">
+          <span>API Key</span>
+          <input id="aiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+        </label>
+        <p class="ai-dialog-error" id="aiDialogError" role="alert" hidden></p>
+        <p class="ai-dialog-note">需要模型服务允许浏览器跨域请求（CORS）。如果服务不允许，或你希望密钥只留在服务端，请使用完整全栈版；模型质量、费用与密钥权限由你自行管理。</p>
+        <div class="ai-dialog-actions">
+          <button type="button" class="btn-ghost" id="aiDisconnect" hidden>断开 AI</button>
+          <button type="submit" class="btn-dark">保存并启用 AI <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+      <p class="ai-dialog-foot">提示：不同服务的可用模型名会变化，请按你的账号文档修改「模型」字段。</p>
+    </div>
+  </dialog>
 
   <div class="mini-toast" id="miniToast" role="status" aria-live="polite" hidden></div>
 

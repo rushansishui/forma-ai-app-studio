@@ -12,12 +12,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const NEXT_PORT = Number(process.env.AI_E2E_PORT || 3002);
-const MOCK_PORT = Number(process.env.AI_E2E_MOCK_PORT || 4010);
-const BASE = `http://127.0.0.1:${NEXT_PORT}`;
+let NEXT_PORT = Number(process.env.AI_E2E_PORT || 0);
+let MOCK_PORT = Number(process.env.AI_E2E_MOCK_PORT || 0);
+let BASE = "";
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -42,6 +43,17 @@ function expect(condition, label) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 async function waitForHttp(url, timeout, label) {
   const deadline = Date.now() + timeout;
@@ -86,6 +98,9 @@ async function main() {
     throw new Error('No production build found. Run "npm run build" before "npm run test:ai".');
   }
   if (!executablePath) throw new Error("Chrome/Chromium was not found. Set CHROME_PATH.");
+  if (!NEXT_PORT) NEXT_PORT = await freePort();
+  if (!MOCK_PORT) MOCK_PORT = await freePort();
+  BASE = `http://127.0.0.1:${NEXT_PORT}`;
 
   fs.rmSync(tempDataDir, { recursive: true, force: true });
 

@@ -153,16 +153,28 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-
 </html>`;
 }
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function sendJson(response, payload, status = 200) {
   const body = JSON.stringify(payload);
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
+    ...CORS_HEADERS,
   });
   response.end(body);
 }
 
 const server = http.createServer(async (request, response) => {
+  if (request.method === "OPTIONS") {
+    response.writeHead(204, CORS_HEADERS);
+    response.end();
+    return;
+  }
   if (request.method !== "POST" || !request.url?.endsWith("/chat/completions")) {
     sendJson(response, { error: { message: "Not found" } }, 404);
     return;

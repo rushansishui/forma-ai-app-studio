@@ -1,5 +1,8 @@
 # 部署与持久化说明
 
+> 稳定公网试玩入口：<https://rushansishui.github.io/forma-ai-app-studio/>（GitHub Pages 静态版，数据保存在浏览器；右上角可自带 Key 接入浏览器端真实 AI）。
+> 本文说明如何部署**完整全栈版**（SQLite 持久化、版本历史、公开发布、服务端保管模型 Key）。
+
 Forma 是一个单进程 Next.js 应用 + 本地 SQLite 文件，因此部署时最重要的是两件事：
 
 1. **给 `/app/data` 一块持久磁盘**（容器卷或平台 persistent volume）；
@@ -65,6 +68,12 @@ docker run -d --name forma -p 3000:3000 -v forma_data:/app/data \
 - 将健康检查路径设为 `/api/status`，端口 3000；
 - 只保留 **1 个实例 / 1 个容器副本**；
 - 前面加 HTTPS 反向代理 / 平台自带 TLS。
+
+仓库里已经准备了两种平台配置：
+
+- **Render Blueprint**：`render.yaml`（Docker、健康检查 `/api/status`、1GB 磁盘挂载 `/app/data`、单实例；持久磁盘需要付费实例）。在 Render 里连接公开仓库即可按 Blueprint 创建，`AI_API_KEY` 在控制台填写为 secret。
+- **Fly.io**：复制 `fly.toml.example` 为 `fly.toml`，把 app 名改成全局唯一；`fly volumes create forma_data --region sin --size 1`，`fly secrets set AI_API_KEY=...`，然后 `fly deploy`。
+- **Railway**：选 Dockerfile 构建，手动添加挂载到 `/app/data` 的 Volume，配置环境变量并保持单副本。
 
 `DATA_DIR` 默认是进程工作目录下 `./data`；容器里已固定为 `/app/data`。如果自行用 PM2 / systemd / `npm run start` 在裸机部署，把 `DATA_DIR` 设到一个固定、可持久写、有备份的路径。
 

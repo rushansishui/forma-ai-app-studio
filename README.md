@@ -7,20 +7,21 @@ Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述
 > **在线试玩（GitHub Pages 静态版）**：<https://rushansishui.github.io/forma-ai-app-studio/> <br>
 > **公开源码**：<https://github.com/rushansishui/forma-ai-app-studio>
 >
-> 在线试玩版把同一套模板与沙箱预览桥接搬进了浏览器，无需后端，数据保存在当前浏览器；它是稳定可访问的体验入口。下面介绍的是**完整全栈版**——额外具备服务端持久化、版本回退、公开发布、真实大模型生成与自动修复。默认无需任何密钥即可体验 7 套真实应用；配置任意 OpenAI 兼容模型后，即可解锁自由应用生成与任意修改。
+> 在线试玩版把同一套模板、沙箱预览桥接，以及一条可选的**浏览器端自带 Key 真实 AI 链路**搬进了浏览器：不填 Key 也能用内置演示引擎体验 7 套真实应用；点右上角「演示引擎」，填入你自己的任意 OpenAI 兼容 Key，就能在线调用真实模型生成与修改应用。Key 只存在当前标签页的 `sessionStorage`，由浏览器直连模型服务，不经过 Forma 或 GitHub。下面介绍的是**完整全栈版**——另外提供服务端 SQLite 持久化、版本回退、一键公开发布，以及由服务端安全保管 Key 的 AI 调用。
 
 | 能力 | 在线试玩版（GitHub Pages） | 完整全栈版（本仓库运行） |
 | --- | --- | --- |
-| 输入想法 → 匹配并生成应用 | ✓ | ✓ |
+| 输入想法 → 生成应用 | ✓（内置模板匹配，或自带 Key 调真实 AI） | ✓（演示引擎 / 服务端配置模型） |
 | 真实交互 + sandbox 预览 | ✓ | ✓ |
 | 名称 / 主题对话修改 | ✓ | ✓ |
 | 数据持久化 | 当前浏览器 `localStorage` | 服务端 SQLite，跨刷新 / 再打开仍在 |
 | 版本历史与回退 | — | ✓ |
 | 一键发布公开链接 | — | ✓ |
-| 真实 AI 任意应用 + 自动修复 | — | ✓（配置模型后） |
+| 真实 AI 任意应用 + 规划 / 校验 / 自动修复 | ✓（访问者自带 Key，浏览器直连模型） | ✓（服务端配置 Key，密钥不下发浏览器） |
+| API Key 存放 | 当前标签页 `sessionStorage`，关闭标签页即清除 | 服务端环境变量 |
 | 公开访客共享数据 | — | ✓ |
 
-两个入口共用 `templates/` 里的 7 套应用。在线版由 `scripts/build-static-demo.mjs` 打包到 `docs/`，与全栈版可分别独立维护。
+两个入口共用 `templates/` 里的 7 套应用。在线版由 `scripts/build-static-demo.mjs` 打包到 `docs/`，与全栈版可分别独立维护。在线 AI 模式要求模型服务允许浏览器 CORS 请求；若服务不允许，使用完整全栈版即可（浏览器只调用自己的后端）。
 
 ![Forma 首页](docs/screenshots/home.png)
 
@@ -41,6 +42,7 @@ Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述
 ## 它现在能做什么
 
 - **从需求生成应用**：输入一句自然语言，得到应用名称、说明与可交互的第一版。
+- **可选真实 AI**：全栈版在服务端配置模型 Key；在线试玩版也可以在浏览器里自带 Key 调用真实模型，生成任意应用、校验、自动修复并继续对话修改。不填 Key 时仍是诚实的 7 模板演示引擎。
 - **真实交互预览**：预览的是完整应用，支持菜单、计时器、Kanban、报名表、记账等真实流程，不是静态截图。
 - **持久化数据**：预览里的 `localStorage` 操作会自动同步到服务器数据库。刷新、重新打开、恢复版本或发布之后，数据都还在。
 - **对话式迭代**：在左侧继续告诉智能体改什么，成功修改会生成新版本并重新加载预览。
@@ -66,13 +68,13 @@ Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述
 
 ![七套内置应用](docs/screenshots/templates-contact-sheet.jpg)
 
-演示引擎的能力边界是明确的：已有应用上，它只处理**名称与主色修改**；如果用户在对话里要求「加搜索」等功能修改，它会直接说明当前限制，不会伪造新版本。配置模型后，这类请求会进入真实 AI 编辑链路。
+演示引擎的能力边界是明确的：已有应用上，它只处理**名称与主色修改**；如果用户在对话里要求「加搜索」等功能修改，它会直接说明当前限制，不会伪造新版本。配置模型后，这类请求会进入真实 AI 编辑链路——在线版从右上角「演示引擎」接入，全栈版通过服务端环境变量接入。
 
 ## 快速开始
 
-只想马上玩一下？直接打开 **<https://rushansishui.github.io/forma-ai-app-studio/>**（无需安装、无需登录；页面会把应用数据保存在当前浏览器）。想体验完整的服务端持久化、版本历史和真实模型生成，按下面的步骤在本地或自己的服务器运行全栈版。
+只想马上玩一下？直接打开 **<https://rushansishui.github.io/forma-ai-app-studio/>**（无需安装、无需登录；页面会把应用数据保存在当前浏览器）。想在线调用真实模型，点右上角「演示引擎 / AI 已连接」，填入你自己的 OpenAI 兼容 Key 即可。想体验完整的服务端持久化、版本历史和公开发布，按下面的步骤在本地或自己的服务器运行全栈版。
 
-要求：**Node.js ≥ 20.9**（开发时使用 Node 22.21）。
+要求：**Node.js ≥ 22.13**（开发时使用 Node 22.21；数据库使用 Node 内置的 `node:sqlite`，无需本地编译原生模块）。
 
 ```bash
 npm install
@@ -95,6 +97,23 @@ npm run start -- -p 3000
 镜像方式运行见[部署](#部署)。
 
 ## 接入真实大模型
+
+### 在线试玩版：浏览器内自带 Key（BYOK）
+
+1. 打开 <https://rushansishui.github.io/forma-ai-app-studio/>。
+2. 点击右上角 **「演示引擎」**，在弹窗中选择 OpenAI / DeepSeek / OpenRouter 预设，或选「自定义」填入 API Base URL、模型名、Key 和最大输出 tokens。
+3. 点击「保存并启用 AI」。状态变成「AI 已连接」后，首页输入任意需求会走和全栈版相同的 **规划 → 完整 HTML → 静态校验 → 最多两轮自动修复 → 对话修改** 浏览器端流水线；后续修改也会调用真实模型。
+4. Key 只写入当前标签页的 `sessionStorage`，由浏览器直连你指定的模型服务，不经过 Forma 或 GitHub；关闭标签页后需要重新填写。点「断开 AI」会立即清除。
+
+这个模式要求模型服务允许浏览器跨域请求（CORS）；如果服务不允许，或你希望 Key 只存在服务端，请使用完整全栈版。在线版只把工作区与数据保存在浏览器 `localStorage`，没有服务端版本历史和公开发布；这些是下面完整全栈版的能力。
+
+![在线试玩版：自带 Key 接入真实 AI](docs/screenshots/online-ai-dialog.png)
+
+*浏览器端 BYOK 的真实 AI 生成与修改已用本地 CORS mock 模型验证（规划 → 代码 → 校验 → 修复 → 编辑 → 持久化），不依赖外部 API：*
+
+![在线试玩版：AI 已生成并修改应用](docs/screenshots/online-ai.png)
+
+### 完整全栈版：服务端保管 Key
 
 复制 `.env.example` 为 `.env.local`，填入任意 **OpenAI Chat Completions 兼容**服务的配置：
 
@@ -127,9 +146,9 @@ AI_MODEL=deepseek-chat
 4. **自动修复**：校验不通过时把具体问题反馈给模型，最多修复 2 轮；
 5. **对话修改**：把当前 HTML 与新要求一起交给模型，输出完整新版本；保留兼容的 `localStorage` 键与数据。
 
-前端实现上只向模型要求「一个完整的、可审核的 HTML 文档」，再由平台负责接入、校验、隔离与保存。模型调用、代码校验和文件写入都只发生在服务端。
+前端实现上只向模型要求「一个完整的、可审核的 HTML 文档」，再由平台负责接入、校验、隔离与保存。在完整全栈版中，模型调用、代码校验和文件写入都发生在服务端，Key 不会下发到浏览器；在线试玩版的 BYOK 模式则使用同一套静态校验规则在浏览器内完成。
 
-> 没有真实 API Key 时，可以使用 `npm run test:ai` 验证完整的 AI 调用链路：它会在本机启动一个极小的 OpenAI 兼容 mock，并按真实 provider 路径跑完规划 → 生成 → 静态校验 → 编辑 → 持久化，不访问外部网络。
+> 没有真实 API Key 时，可以用两个离线集成测试验证 AI 调用链路：`npm run test:ai` 验证全栈服务端路径；`npm run test:ai:browser` 验证在线试玩版的浏览器 BYOK 路径。它们都会在本机启动一个极小的 OpenAI 兼容 mock，不访问外部网络。
 
 ## 一次完整的使用路径
 
@@ -235,7 +254,7 @@ flowchart LR
 
 ### 5. SQLite + 单 Node 服务
 
-**选择**：`better-sqlite3`，WAL 模式，启动自动建表，单实例 Node 进程。
+**选择**：Node 内置 `node:sqlite`（`DatabaseSync`），WAL 模式、显式事务，启动自动建表，单实例 Node 进程；没有原生编译依赖，Docker 镜像更小、安装更稳。
 
 **为什么**：零外部依赖，可直接跑在本地、Docker 或有持久磁盘的容器平台；足够支撑原型与单人工作流。
 
@@ -279,15 +298,17 @@ scripts/
   check-templates.mjs         模板静态与占位符回归检查
   e2e.mjs                     真实浏览器端到端验收（60 项断言）
   static-e2e.mjs              在线试玩版验收（28 项断言）
-  mock-ai.mjs / ai-e2e.mjs    AI provider 离线集成测试（18 项断言）
+  static-ai-e2e.mjs           在线版浏览器 BYOK AI 验收（32 项断言）
+  mock-ai.mjs / ai-e2e.mjs    AI provider 服务端离线集成测试（18 项断言）
   build-static-demo.mjs       把 7 套模板打包到 GitHub Pages 静态试玩版
   seed-demo.mjs               通过公开 API 生成 7 个示例应用
 docs/
   index.html / demo.css / demo.js / templates-data.js
-                              GitHub Pages 在线试玩版（纯前端演示引擎）
+                              GitHub Pages 在线试玩版（演示引擎 + 浏览器 BYOK AI）
   DEPLOYMENT.md               部署与持久化说明
   screenshots/                README 使用的真实截图
-Dockerfile / docker-compose.yml
+.github/workflows/ci.yml     GitHub Actions：构建 + 四套浏览器测试
+Dockerfile / docker-compose.yml / render.yaml / fly.toml.example
 ```
 
 ## API
@@ -313,6 +334,7 @@ Dockerfile / docker-compose.yml
 | `npm run test:e2e` | 需要 `npm run start` 已运行且是 demo 引擎；真实 Chrome + Playwright，60 项断言覆盖创建、预览、交互、持久化、代码/数据、对话修改、版本回退、发布、公开页、移动端和删除 |
 | `npm run test:static` | 对 GitHub Pages / `docs/` 在线试玩版做 28 项浏览器断言：生成、sandbox、真实交互、本地持久化、刷新恢复、主题修改、数据/代码标签、下载、新建、移动端。设置 `STATIC_DEMO_URL=https://rushansishui.github.io/forma-ai-app-studio/` 可直接测线上地址 |
 | `npm run test:ai` | 需要先 `npm run build`；自动启动 mock 模型与独立 Forma 实例，验证真实 AI provider 路径的 18 项断言，不消耗外部 API |
+| `npm run test:ai:browser` | 自动启动启用 CORS 的 mock 模型，通过在线试玩版的设置弹窗填入测试 Key，验证浏览器直连 AI 的规划 / 生成 / 静态校验 / 修改 / 持久化 / 断开清理，共 32 项断言 |
 
 本次最终验证结果：
 
@@ -320,9 +342,10 @@ Dockerfile / docker-compose.yml
 - `npm run test:e2e`：**PASS — 60 browser assertions completed.**（本地构建与公网隧道访问两种方式都通过）
 - `npm run test:static`：**PASS — 28 static playground assertions completed.**
 - `npm run test:ai`：**PASS — 18 AI-provider assertions completed.**
+- `npm run test:ai:browser`：**PASS — 32 browser-side BYOK AI assertions completed.**
 - 另外人工检查了 1440 / 768 / 390 宽度下的截图与三视口预览；每个模板还进行过核心交互刷新恢复测试。
 
-> 当前环境里 Docker CLI 存在但 Docker daemon 未运行，所以 `Dockerfile` 没有在本机执行 `docker build`；其余构建、类型检查与浏览器测试都已在 Node 22 上实际通过。部署前建议在你的容器平台上跑一次镜像构建与 `/api/status` 健康检查。
+> Docker 路径也已实际验证：本机执行 `docker build -t forma-studio:test .` 成功；用该镜像在 3100 端口启动容器（挂载持久卷到 `/app/data`）后，`E2E_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` 的 60 项断言全部通过；重启容器后 SQLite 中的项目仍然存在。
 
 测试会自己创建并在结束时删除测试项目，不污染你的工作台。AI 测试使用独立 `DATA_DIR`（`data/ai-e2e`），结束后清理。
 
@@ -353,6 +376,10 @@ docker run -d --name forma -p 3000:3000 -v forma_data:/app/data \
 
 如果选择 Railway、Render、Fly.io 或一台 VPS：使用仓库 Dockerfile 部署，**把持久卷挂载到 `/app/data`**，并配置 `AI_API_KEY / AI_BASE_URL / AI_MODEL`。
 
+- **Render**：仓库带有 `render.yaml` Blueprint（Docker、健康检查 `/api/status`、1GB 磁盘、单实例）。在 Render 连接本仓库即可按 Blueprint 创建；Render 的持久磁盘需要付费实例，`AI_API_KEY` 在控制台设置为 secret。
+- **Fly.io**：复制 `fly.toml.example` 为 `fly.toml`、修改全局唯一 app 名，然后创建 volume、设置 `AI_API_KEY` secret 并 `fly deploy`。
+- **Railway**：选择 Dockerfile 部署，在服务里加一个挂载到 `/app/data` 的 Volume，设置同样的环境变量；保持单副本。
+
 **不建议直接部署到 Vercel**：本地 SQLite 文件系统不是持久的，多实例之间也无法共享。更详细的说明见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 已知边界与下一步
@@ -360,13 +387,15 @@ docker run -d --name forma -p 3000:3000 -v forma_data:/app/data \
 这是按笔试要求完成的**单用户、无注册**原型；在把它当作产品继续演进之前，还有这些清晰的边界：
 
 - **演示引擎不是任意代码生成器**。它适合离线验收完整产品链路；真正自由需求需要配置模型。演示模式下已有应用只支持改名称与主色。
+- **在线试玩版的 BYOK AI 仍是浏览器直连**：需要访问者自己的 Key，并且模型服务必须允许 CORS；Key 只在当前标签页（sessionStorage），关闭标签页即清除；工作区和数据只保存在该浏览器。想要 Key 留在服务端、服务端持久化与公开分享，使用完整全栈版。
 - **没有鉴权与多租户隔离**。按题目要求不做注册，因此所有工作台 API 在本实例内都是开放的；公开链接的访客也会共享同一份应用数据。若上线给真实用户，需要加登录、所有权校验、公开应用的独立数据命名空间与限流。
 - **单实例 SQLite**。不支持横向扩容；同一应用被所有者和公开访客同时写入时是 last-write-wins。真实协作需要数据库事务、事件日志或合并策略。
+- **Node 内置 SQLite 仍标为 experimental**：本项目使用 `node:sqlite` 避免原生模块编译，Node 22 会打印实验性警告；它适合本作业与单实例 Demo，正式产品可平滑换成 libSQL / Postgres 等更成熟的数据库服务。
 - **生成质量依赖模型**。静态校验覆盖结构、脚本语法、持久化与禁用网络，但不等于形式化验证；更复杂的应用仍可能出现运行时逻辑缺陷。隔离层确保这些问题局限在 sandbox 内。
 - **模型输出大小与时间有上限**：AI 生成 HTML 限制在 150 KB 内，失败最多自动修复两轮；预览数据快照上限 512 KB、每个项目保留最近 30 个版本。
 - **未做实时订阅**。公开访客的保存不会实时推送到已打开的工作台；刷新或继续操作时以最新快照为准。
 
-如果继续做，我会优先补上的顺序是：账号与所有权、AI provider 的令牌级流式输出、公开数据的按访客/会话隔离、以及生成后的一键部署（独立域名 / 静态托管）能力。
+如果继续做，我会优先补上的顺序是：账号与所有权、AI provider 的令牌级流式输出、公开数据的按访客/会话隔离，以及完整全栈版的稳定公网托管（当前稳定公网入口是 GitHub Pages 的浏览器试玩版；完整版适合本地 / 自有容器平台运行）。
 
 ---
 

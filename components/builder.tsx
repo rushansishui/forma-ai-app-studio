@@ -137,6 +137,19 @@ function formatDateTime(iso: string) {
   });
 }
 
+/**
+ * The server may run in UTC while the browser is in another timezone. Rendering
+ * a localized clock during SSR would therefore produce different text on
+ * hydration, so only compute it after mount.
+ */
+function ClientClock({ iso }: { iso: string }) {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    setLabel(formatClock(iso));
+  }, [iso]);
+  return <span suppressHydrationWarning>{label}</span>;
+}
+
 function safeFilename(name: string, version: number) {
   const base = name.replace(/[^\p{L}\p{N}-]+/gu, "-").replace(/^-+|-+$/g, "");
   return `${base || "forma-app"}-v${version}.html`;
@@ -146,9 +159,7 @@ function ChatMessageView({ message }: { message: Message }) {
   if (message.role === "user") {
     return (
       <div className="chat-msg chat-msg-user">
-        <div className="user-bubble" title={formatClock(message.createdAt)}>
-          {message.content}
-        </div>
+        <div className="user-bubble">{message.content}</div>
       </div>
     );
   }
@@ -168,7 +179,7 @@ function ChatMessageView({ message }: { message: Message }) {
       <div className="agent-content">
         <div className="agent-label-row">
           <b>Forma</b>
-          <span>{formatClock(message.createdAt)}</span>
+          <ClientClock iso={message.createdAt} />
         </div>
         <p className="agent-text">{message.content}</p>
         {message.meta?.features && message.meta.features.length > 0 ? (

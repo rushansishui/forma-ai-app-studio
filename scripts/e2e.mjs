@@ -263,6 +263,7 @@ async function main() {
     const latte = cartState.cart.find((item) => item.id === "latte");
     expect(latte?.qty === 2, "公开访客的数据写入同一份服务器持久化快照");
     expect(publicErrors.length === 0, "公开页正常使用期间没有控制台错误");
+    publicErrors.length = 0; // The deliberate unpublish check below returns 404.
 
     group("08 · 取消发布与移动端工作台");
     await page.bringToFront();

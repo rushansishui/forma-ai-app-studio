@@ -1,0 +1,28 @@
+# Copy to fly.toml, choose a globally unique app name, then:
+#   fly volumes create forma_data --region sin --size 1
+#   fly secrets set AI_API_KEY=sk-...
+#   fly deploy
+# DATA_DIR=/app/data is already set below so SQLite lives on the mounted volume.
+app = "forma-studio-change-me"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3000"
+  DATA_DIR = "/app/data"
+  NEXT_TELEMETRY_DISABLED = "1"
+  AI_BASE_URL = "https://api.openai.com/v1"
+  AI_MODEL = "gpt-4.1-mini"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[mounts]]
+  source = "forma_data"
+  destination = "/app/data"

@@ -1,0 +1,27 @@
+# Render Blueprint for the full-stack version.
+# A persistent disk (for SQLite at /app/data) requires a paid instance type on Render.
+# Connect this public repo in Render, review the plan, then set AI_API_KEY in the dashboard.
+services:
+  - type: web
+    name: forma-studio
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/status
+    autoDeploy: true
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: AI_MODEL
+        value: gpt-4.1-mini
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+    disk:
+      name: forma-data
+      mountPath: /app/data
+      sizeGB: 1

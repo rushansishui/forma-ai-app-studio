@@ -1,7 +1,7 @@
-import Database from "better-sqlite3";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type {
   EngineKind,
   Message,
@@ -13,7 +13,7 @@ import type {
   Version,
 } from "./types";
 
-type Db = Database.Database;
+type Db = DatabaseSync;
 
 type ProjectRow = {
   id: string;
@@ -75,10 +75,8 @@ function openDatabase(): Db {
     ? path.resolve(process.env.DATA_DIR)
     : path.join(process.cwd(), "data");
   fs.mkdirSync(dataDir, { recursive: true });
-  const db = new Database(path.join(dataDir, "forma.db"));
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  db.pragma("busy_timeout = 5000");
+  const db = new DatabaseSync(path.join(dataDir, "forma.db"), { timeout: 5000 });
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec(`
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,
@@ -123,6 +121,22 @@ function openDatabase(): Db {
     CREATE INDEX IF NOT EXISTS idx_versions_project ON versions(project_id, number DESC);
   `);
   return db;
+}
+
+function inTransaction<T>(db: Db, work: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = work();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      // The original error is more useful than a failed rollback.
+    }
+    throw error;
+  }
 }
 
 function getDb(): Db {
@@ -299,7 +313,7 @@ export function persistGeneratedRevision(
   input: PersistGeneratedInput,
 ): ProjectWithDetails {
   const db = getDb();
-  const transaction = db.transaction(() => {
+  inTransaction(db, () => {
     const project = getProject(projectId);
     if (!project) throw new Error("Project not found");
     const now = nowIso();
@@ -343,7 +357,6 @@ export function persistGeneratedRevision(
     ).run(projectId, projectId);
     addMessage(projectId, "assistant", input.summary, { features: input.features });
   });
-  transaction();
   return getProjectDetails(projectId) as ProjectWithDetails;
 }
 
@@ -354,7 +367,7 @@ export function savePreviewData(
   const result = getDb()
     .prepare("UPDATE projects SET preview_data = ?, updated_at = ? WHERE id = ?")
     .run(JSON.stringify(data), nowIso(), projectId);
-  if (result.changes === 0) return null;
+  if (Number(result.changes) === 0) return null;
   return getProject(projectId);
 }
 
@@ -362,7 +375,7 @@ export function renameProject(projectId: string, name: string): Project | null {
   const result = getDb()
     .prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?")
     .run(name, nowIso(), projectId);
-  if (result.changes === 0) return null;
+  if (Number(result.changes) === 0) return null;
   return getProject(projectId);
 }
 
@@ -401,7 +414,7 @@ export function restoreVersion(
   versionId: string,
 ): ProjectWithDetails | null {
   const db = getDb();
-  const transaction = db.transaction(() => {
+  const changed = inTransaction(db, () => {
     const project = getProject(projectId);
     if (!project) return false;
     const target = db
@@ -441,18 +454,17 @@ export function restoreVersion(
     });
     return true;
   });
-  const changed = transaction();
   return changed ? getProjectDetails(projectId) : null;
 }
 
 export function deleteProject(projectId: string): boolean {
   const result = getDb().prepare("DELETE FROM projects WHERE id = ?").run(projectId);
-  return result.changes > 0;
+  return Number(result.changes) > 0;
 }
 
 export function getProjectCount(): number {
-  const row = getDb().prepare("SELECT COUNT(*) AS count FROM projects").get() as {
-    count: number;
-  };
-  return row.count;
+  const row = getDb().prepare("SELECT COUNT(*) AS count FROM projects").get() as
+    | { count: number | bigint }
+    | undefined;
+  return Number(row?.count ?? 0);
 }
