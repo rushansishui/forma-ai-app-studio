@@ -9,6 +9,8 @@ Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述
 > **在线试玩（GitHub Pages 静态版）**：<https://rushansishui.github.io/forma-ai-app-studio/> <br>
 > **公开源码**：<https://github.com/rushansishui/forma-ai-app-studio>
 >
+> **笔试提交说明（实现思路、取舍、完成度、后续优先级）**：[SUBMISSION.md](SUBMISSION.md)
+>
 > 在线试玩版把同一套模板、沙箱预览桥接，以及一条可选的**浏览器端自带 Key 真实 AI 链路**搬进了浏览器：不填 Key 也能用内置演示引擎体验 7 套真实应用；点右上角「演示引擎」，填入你自己的任意 OpenAI 兼容 Key，就能在线调用真实模型生成与修改应用。Key 只存在当前标签页的 `sessionStorage`，由浏览器直连模型服务，不经过 Forma 或 GitHub。下面介绍的是**完整全栈版**——另外提供服务端 SQLite 持久化、版本回退、一键公开发布，以及由服务端安全保管 Key 的 AI 调用。
 
 | 能力 | 在线试玩版（GitHub Pages） | 完整全栈版（本仓库运行） |
