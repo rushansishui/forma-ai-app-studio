@@ -1,5 +1,7 @@
 # Forma
 
+[![CI](https://github.com/rushansishui/forma-ai-app-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/rushansishui/forma-ai-app-studio/actions/workflows/ci.yml)
+
 **把一句想法，变成能用的应用。**
 
 Forma 是一个类似 Atoms 的 AI 应用工作台：用户用自然语言描述需求，智能体规划并生成一个**可以真实操作、数据会自动保存、还能继续对话迭代**的网页应用。它不是一个「点一下生成漂亮截图」的演示，而是一条从想法到可分享链接的完整产品链路。
@@ -343,6 +345,7 @@ Dockerfile / docker-compose.yml / render.yaml / fly.toml.example
 - `npm run test:static`：**PASS — 28 static playground assertions completed.**
 - `npm run test:ai`：**PASS — 18 AI-provider assertions completed.**
 - `npm run test:ai:browser`：**PASS — 32 browser-side BYOK AI assertions completed.**
+- **GitHub Actions CI**：通过（Ubuntu + Node 22：安装、类型检查、模板检查、生产构建、在线试玩版 E2E、浏览器 BYOK AI E2E、完整全栈 E2E、服务端 AI 链路 E2E 全部成功）。
 - 另外人工检查了 1440 / 768 / 390 宽度下的截图与三视口预览；每个模板还进行过核心交互刷新恢复测试。
 
 > Docker 路径也已实际验证：本机执行 `docker build -t forma-studio:test .` 成功；用该镜像在 3100 端口启动容器（挂载持久卷到 `/app/data`）后，`E2E_BASE_URL=http://127.0.0.1:3100 npm run test:e2e` 的 60 项断言全部通过；重启容器后 SQLite 中的项目仍然存在。

@@ -511,7 +511,7 @@
       '<article class="tcard tcard-cta">' +
         '<span class="tcta-kicker">YOUR OWN IDEA</span>' +
         '<h3>没找到想要的？<br>那就直接写下来。</h3>' +
-        '<p>这个在线试玩版内置 7 个可操作的应用起点。完整源码接入模型后，可以根据任意描述生成全新应用。</p>' +
+        '<p>默认提供 7 个可操作的应用起点；点右上角「演示引擎」填入自己的 Key，就能根据任意描述生成全新应用。</p>' +
         '<a class="tcta-link" href="#hero-composer" data-focus-prompt><span>回到输入框</span><span aria-hidden="true">↗</span></a>' +
       '</article>';
     templateGrid.innerHTML = cards;
