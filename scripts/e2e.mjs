@@ -78,9 +78,17 @@ async function main() {
   });
   const page = await context.newPage();
   const consoleErrors = [];
+  const failedResponses = [];
   page.on("pageerror", (error) => consoleErrors.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(`console: ${message.text()}`);
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      failedResponses.push(
+        `${response.status()} ${response.request().method()} ${response.url()}`,
+      );
+    }
   });
 
   let projectId = null;
@@ -347,6 +355,18 @@ async function main() {
     }
     if (consoleErrors.length) console.error("Captured console errors:", consoleErrors);
     if (publicErrors.length) console.error("Captured public-page errors:", publicErrors);
+    if (failedResponses.length) {
+      console.error("Failed HTTP responses:", [...new Set(failedResponses)].slice(-20));
+    }
+    try {
+      console.error("Project id at failure:", projectId);
+      if (projectId) {
+        const probe = await context.request.get(`${BASE}/api/projects/${projectId}`);
+        console.error(`Project probe: HTTP ${probe.status()}`, (await probe.text()).slice(0, 500));
+      }
+    } catch (probeError) {
+      console.error("Project probe failed:", probeError.message);
+    }
     throw error;
   } finally {
     if (projectId) {

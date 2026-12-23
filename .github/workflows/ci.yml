@@ -56,3 +56,14 @@ jobs:
 
       - name: AI provider pipeline E2E (local mock)
         run: npm run test:ai
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forma-e2e-diagnostics
+          path: |
+            /tmp/forma-server.log
+            tests/output/e2e-failure.png
+          if-no-files-found: ignore
+          retention-days: 5
